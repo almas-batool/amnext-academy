@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasFullCourseAccess, isFreeChapterOrder } from "@/lib/certifications/access";
 import { formatCurrency } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import {
   Lock,
 } from "lucide-react";
 import { EnrollButton } from "@/components/certification/enroll-button";
+import { getCoursePrice } from "@/lib/discounts";
 
 export async function generateMetadata({
   params,
@@ -58,7 +60,10 @@ export default async function CertDetailPage({
     where: { id: params.certId },
     include: {
       instructor: { select: { name: true, image: true } },
-      chapters: { orderBy: { order: "asc" } },
+      chapters: {
+        select: { id: true, title: true, order: true },
+        orderBy: { order: "asc" },
+      },
       assessments: { include: { _count: { select: { questions: true } } } },
       codingProblems: { select: { id: true, title: true, difficulty: true } },
       _count: { select: { enrollments: true } },
@@ -66,16 +71,11 @@ export default async function CertDetailPage({
   });
 
   if (!cert || cert.status !== "PUBLISHED") notFound();
+  const pricing = await getCoursePrice(cert);
 
-  const enrollment = session?.user?.id
-    ? await prisma.enrollment.findUnique({
-        where: {
-          userId_certId: { userId: session.user.id, certId: params.certId },
-        },
-      })
-    : null;
-
-  const isEnrolled = !!enrollment;
+  const isEnrolled = session?.user?.id
+    ? await hasFullCourseAccess(session.user.id, params.certId)
+    : false;
   const outcomes = Array.isArray(cert.learningOutcomes)
     ? (cert.learningOutcomes as string[])
     : [];
@@ -164,11 +164,11 @@ export default async function CertDetailPage({
                     {i + 1}
                   </div>
                   <span className="flex-1 text-sm font-medium">{ch.title}</span>
-                  {isEnrolled ? (
+                  {isEnrolled || isFreeChapterOrder(ch.order) ? (
                     <Link
                       href={`/certifications/${cert.id}/learn?chapter=${ch.id}`}
                     >
-                      <Play className="w-4 h-4 text-primary" />
+                      {isEnrolled ? <Play className="w-4 h-4 text-primary" /> : <span className="text-xs text-emerald-500">Free preview</span>}
                     </Link>
                   ) : (
                     <Lock className="w-4 h-4 text-muted-foreground" />
@@ -246,13 +246,14 @@ export default async function CertDetailPage({
               <CardContent className="pt-6 space-y-6">
                 <div className="text-center">
                   <div className="text-4xl font-bold">
-                    {Number(cert.price) === 0 ? (
+                    {pricing.price === 0 ? (
                       <span className="text-emerald-400">Free</span>
                     ) : (
-                      formatCurrency(Number(cert.price), cert.currency)
+                      formatCurrency(pricing.price, "USD")
                     )}
                   </div>
-                  {Number(cert.price) > 0 && (
+                  {pricing.price < pricing.listPrice && pricing.price > 0 && <p className="text-sm text-muted-foreground line-through">{formatCurrency(pricing.listPrice, "USD")}</p>}
+                  {pricing.price > 0 && (
                     <p className="text-xs text-muted-foreground mt-1">
                       incl. GST
                     </p>
@@ -273,7 +274,7 @@ export default async function CertDetailPage({
                 ) : (
                   <EnrollButton
                     certId={cert.id}
-                    price={Number(cert.price)}
+                    price={pricing.price}
                     currency="USD"
                     certTitle={cert.title}
                     isLoggedIn={!!session}

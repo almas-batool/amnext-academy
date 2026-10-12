@@ -2,17 +2,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 type Params = { params: { certId: string } };
 
 export async function GET(req: NextRequest, { params }: Params) {
   const session = await getAuthSession();
+  const hasFullAccess = session?.user?.id
+    ? await hasFullCourseAccess(session.user.id, params.certId)
+    : false;
 
   const cert = await prisma.certification.findUnique({
     where: { id: params.certId },
     include: {
       instructor:    { select: { name: true, image: true, email: true } },
-      chapters:      { orderBy: { order: "asc" } },
+      chapters: {
+        where: hasFullAccess ? {} : { order: { in: [1, 2] } },
+        orderBy: { order: "asc" },
+      },
       assessments:   { include: { _count: { select: { questions: true } } } },
       codingProblems:{ orderBy: { difficulty: "asc" } },
       _count:        { select: { enrollments: true } },

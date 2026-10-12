@@ -43,6 +43,7 @@ export default withAuth(
         const { pathname } = req.nextUrl;
         const publicPaths  = [
           "/",
+          "/pricing",
           "/login",
           "/register",
           "/forgot-password",
@@ -53,7 +54,22 @@ export default withAuth(
         const isPublic = publicPaths.some(
           (p) => pathname === p || pathname.startsWith(p + "/")
         );
-        if (isPublic) return true;
+        const isPublicAsset =
+          (req.method === "GET" || req.method === "HEAD") &&
+          (pathname === "/amnext-logo.png" || pathname.startsWith("/images/"));
+        const isPublicCoursePage = pathname === "/courses" || pathname.startsWith("/courses/");
+        const isPublicPreview = /^\/certifications\/[^/]+\/learn$/.test(pathname);
+        const isPublicChapterPreviewApi =
+          req.method === "GET" && /^\/api\/certifications\/[^/]+\/chapters$/.test(pathname);
+        const isPublicPricingPlans = req.method === "GET" && pathname === "/api/pricing/plans";
+        if (
+          isPublic ||
+          isPublicAsset ||
+          isPublicCoursePage ||
+          isPublicPreview ||
+          isPublicChapterPreviewApi ||
+          isPublicPricingPlans
+        ) return true;
         return !!token;
       },
     },
@@ -68,9 +84,8 @@ export const config = {
      * - favicon.ico
      * - API routes under /api/auth (NextAuth internals)
      * - /api/certificates/:certId (public verification)
-     * - /api/payments/webhook/* (Razorpay/Stripe webhooks — no session)
+     * - Stripe webhook endpoints (verified by their Stripe signatures)
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/auth|api/certificates|api/payments/webhook).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/auth|api/certificates|api/payments/webhook|api/payments/stripe/webhook).*)",
   ],
 };
-

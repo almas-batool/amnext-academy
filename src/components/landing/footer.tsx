@@ -1,6 +1,6 @@
 // src/components/landing/footer.tsx
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export function LandingFooter() {
   return (
@@ -9,10 +9,8 @@ export function LandingFooter() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
           <div className="col-span-2 md:col-span-1">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center">
-                <GraduationCap className="w-4 h-4 text-white" />
-              </div>
-              <span className="font-bold">AMNext Academy</span>
+              <BrandLogo size={38} />
+              <span className="flex flex-col leading-tight"><span className="font-bold tracking-wide">AMNEXT ACADEMY</span><span className="text-[9px] font-medium tracking-[0.12em] text-muted-foreground">BY AMERICAN NEXUS T.</span></span>
             </div>
             <p className="text-sm text-muted-foreground">AI-powered certification platform for the next generation of developers.</p>
           </div>
@@ -32,11 +30,10 @@ export function LandingFooter() {
           ))}
         </div>
         <div className="border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} AMNext Academy. All rights reserved.</p>
+          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} AMNEXT ACADEMY. All rights reserved.</p>
           <p className="text-sm text-muted-foreground">Made with ❤️ for learners worldwide</p>
         </div>
       </div>
     </footer>
   );
 }
-

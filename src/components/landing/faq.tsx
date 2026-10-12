@@ -5,11 +5,11 @@ import { ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const faqs = [
-  { q: "Are the certificates recognised by employers?",                  a: "Yes. Each certificate has a unique verifiable ID that employers can check at AMNext Academy.dev/verify. The certificate includes your name, course, score, and date." },
+  { q: "Can employers verify certificates?",                              a: "Each certificate has a unique ID that can be checked on the AMNEXT ACADEMY verification page. Recognition of a certificate depends on the employer or institution." },
   { q: "Can I retake the exam if I fail?",                               a: "Yes. Most exams allow up to 3 attempts. After each attempt you'll see your score breakdown so you can improve." },
   { q: "What makes the AI Tutor different from ChatGPT?",                a: "The AI Tutor is trained on your specific course notes using RAG (Retrieval-Augmented Generation). It always cites sections from your materials and only uses general knowledge as a supplement." },
-  { q: "Which coding languages are supported?",                          a: "30+ languages via the Piston API: JavaScript, Python, Java, C++, Go, Rust, Kotlin, PHP, Ruby, C#, and more." },
-  { q: "Do I get a refund if I fail the certification exam?",            a: "We offer a 30-day money-back guarantee if you're unsatisfied with the course content. Exam failures are not automatically refunded, but reach out and we'll help." },
+  { q: "Which coding languages are supported?",                          a: "12 programming languages are available in the editor, including JavaScript, TypeScript, Python, Java, C, C++, Go, Rust, Kotlin, PHP, Ruby, and C#." },
+  { q: "Do I get a refund if I fail the certification exam?",            a: "An exam failure does not automatically trigger a refund. Review the applicable purchase terms before checkout." },
   { q: "How long do I have access to a certification after purchasing?", a: "Lifetime access. Once enrolled, the notes, coding problems, and AI tutor are yours to revisit any time." },
 ];
 
@@ -43,4 +43,3 @@ export function FAQSection() {
     </section>
   );
 }
-

@@ -1,6 +1,8 @@
-# AMNext Academy
+# AMNEXT ACADEMY — BY AMERICAN NEXUS T.
 
-A polished LMS demonstration website for **amnext.academy**.
+AMNEXT Academy is a learning and certification platform with a published-course
+catalog, protected learning content, coding practice, narration, administration,
+and Stripe Checkout integration.
 
 ## Run
 
@@ -17,14 +19,22 @@ Landing → Courses → Course Details → Login → Dashboard → Learning Play
 
 ## Stripe
 
-Copy `.env.example` to `.env.local` and add Stripe TEST keys.
+Configure server-side Stripe test keys and the webhook signing secret using
+`.env.local` (see `.env.example`). Checkout sessions are created server-side;
+payment fulfillment is performed by the signed Stripe webhook, and the success
+page verifies the Stripe session and resulting enrollment. Do not expose
+`STRIPE_SECRET_KEY` or `STRIPE_WEBHOOK_SECRET` to the browser. No live payment
+or production webhook test has been performed as part of this code audit.
 
-The current checkout screen is intentionally a demo placeholder. For a production payment flow, add a server route that creates a Stripe Checkout Session and redirects to its URL. Do not expose `STRIPE_SECRET_KEY` to the browser.
+The membership plans are fixed at $399 Basic, $599 Intermediate, $799 Advanced,
+and $999 Unlimited (USD). Course discounts, including free offers, are managed
+separately in the admin interface.
 
 ## Included
 
-- Premium dark LMS UI
-- Course catalog
+- Light/dark LMS theme
+- Seed catalog of 40 courses
+- 10 narration languages with saved language preference
 - Course details and curriculum
 - Learning paths
 - Student dashboard
@@ -32,11 +42,13 @@ The current checkout screen is intentionally a demo placeholder. For a productio
 - Assessment flow
 - Certificate page
 - Pricing
-- Stripe-ready checkout entry
+- Stripe Checkout, verified webhook fulfillment, and course unlocking
 - Admin dashboard
 - Responsive design
 - Demo data
 
 ## Domain
 
-Set your deployed Vercel domain to `amnext.academy` and add the domain in your registrar/DNS and Vercel project settings.
+Set your deployed domain to `amnext.academy` and configure the domain in your
+DNS provider and hosting project. The deployment database must be seeded with
+the course catalog before the landing-page course count reflects all 40 courses.

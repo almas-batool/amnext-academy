@@ -14,6 +14,8 @@ interface CertCardProps {
     category:    string;
     difficulty:  string;
     price:       number;
+    effectivePrice?: number;
+    hasActiveOffer?: boolean;
     currency:    string;
     thumbnail?:  string | null;
     totalChapters: number;
@@ -73,9 +75,9 @@ export function CertCard({ cert }: CertCardProps) {
           </div>
           <div className="flex items-center justify-between">
             <span className="font-bold text-lg">
-              {Number(cert.price) === 0
+              {Number(cert.effectivePrice ?? cert.price) === 0
                 ? <span className="text-emerald-400">Free</span>
-                : formatCurrency(Number(cert.price), cert.currency)}
+                : <>{formatCurrency(Number(cert.effectivePrice ?? cert.price), "USD")}{cert.hasActiveOffer && <span className="ml-2 text-xs text-muted-foreground line-through">{formatCurrency(Number(cert.price), "USD")}</span>}</>}
             </span>
             <span className="text-xs text-primary font-medium group-hover:underline">
               View course →

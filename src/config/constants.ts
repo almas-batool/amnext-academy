@@ -3,7 +3,7 @@
 //  Centralised config values consumed across the app.
 // ─────────────────────────────────────────────────────────────
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "AMNext Academy";
+export const APP_NAME = "AMNEXT ACADEMY";
 export const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 

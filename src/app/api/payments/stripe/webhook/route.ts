@@ -1,80 +1,30 @@
-//src/app/api/payments/stripe/webhook/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { prisma } from "@/lib/prisma";
 import { constructWebhookEvent } from "@/lib/payments/stripe";
+import { fulfillStripeCheckout } from "@/lib/payments/fulfill-checkout";
 
 export async function POST(req: NextRequest) {
+  const body = await req.text();
+  const signature = req.headers.get("stripe-signature");
+  if (!signature) return NextResponse.json({ error: "Missing signature" }, { status: 400 });
+
+  let event;
   try {
-    const body = await req.text();
-
-    const signature = headers().get("stripe-signature");
-
-    if (!signature) {
-      return NextResponse.json({ error: "Missing signature" }, { status: 400 });
-    }
-
-    const event = await constructWebhookEvent(body, signature);
-
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as any;
-
-      const userId = session.metadata.userId;
-      const certId = session.metadata.certId;
-
-      const payment = await prisma.payment.findFirst({
-        where: {
-          gatewayId: session.payment_intent,
-        },
-      });
-
-      if (payment && payment.status !== "COMPLETED") {
-        await prisma.$transaction(async (tx) => {
-          await tx.payment.update({
-            where: {
-              id: payment.id,
-            },
-            data: {
-              status: "COMPLETED",
-            },
-          });
-
-          const enrollment = await tx.enrollment.findUnique({
-            where: {
-              userId_certId: {
-                userId,
-                certId,
-              },
-            },
-          });
-
-          if (!enrollment) {
-            await tx.enrollment.create({
-              data: {
-                userId,
-                certId,
-                paidAmount: payment.amount,
-              },
-            });
-          }
-        });
-      }
-    }
-
-    return NextResponse.json({
-      received: true,
-    });
+    event = await constructWebhookEvent(body, signature);
   } catch (error) {
-    console.error(error);
+    console.error("Stripe webhook signature verification failed:", error);
+    return NextResponse.json({ error: "Webhook signature verification failed" }, { status: 400 });
+  }
 
-    return NextResponse.json(
-      {
-        error: "Webhook Error",
-      },
-      {
-        status: 400,
-      },
-    );
+  try {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
+      await fulfillStripeCheckout(event.data.object);
+    }
+    return NextResponse.json({ received: true });
+  } catch (error) {
+    console.error("Stripe fulfillment failed:", error);
+    return NextResponse.json({ error: "Payment fulfillment failed" }, { status: 500 });
   }
 }
-

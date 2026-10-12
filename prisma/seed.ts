@@ -14,15 +14,15 @@ import { seedCourses } from "./seed-courses";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🌱 Seeding MindScrapper database...");
+  console.log("🌱 Seeding AMNEXT Academy database...");
 
   // ── Users ──────────────────────────────────────────────────────
   const adminHash = await bcrypt.hash("Admin@123", 12);
   const admin = await prisma.user.upsert({
-    where: { email: "admin@MindScrapper.dev" },
+    where: { email: "admin@amnext.academy" },
     update: {},
     create: {
-      email: "admin@MindScrapper.dev",
+      email: "admin@amnext.academy",
       name: "Admin User",
       passwordHash: adminHash,
       role: Role.ADMIN,
@@ -33,10 +33,10 @@ async function main() {
 
   const instrHash = await bcrypt.hash("Instr@123", 12);
   const instructor = await prisma.user.upsert({
-    where: { email: "instructor@MindScrapper.dev" },
+    where: { email: "instructor@amnext.academy" },
     update: {},
     create: {
-      email: "instructor@MindScrapper.dev",
+      email: "instructor@amnext.academy",
       name: "Jane Instructor",
       passwordHash: instrHash,
       role: Role.INSTRUCTOR,
@@ -47,10 +47,10 @@ async function main() {
 
   const studentHash = await bcrypt.hash("Student@123", 12);
   const student = await prisma.user.upsert({
-    where: { email: "student@MindScrapper.dev" },
+    where: { email: "student@amnext.academy" },
     update: {},
     create: {
-      email: "student@MindScrapper.dev",
+      email: "student@amnext.academy",
       name: "John Student",
       passwordHash: studentHash,
       role: Role.STUDENT,
@@ -73,9 +73,9 @@ async function main() {
       title: "JavaScript Fundamentals",
       slug: "javascript-fundamentals",
       description:
-        "Master core JavaScript concepts from variables to async programming. Build real-world projects and earn a recognized certification.",
+        "Master core JavaScript concepts from variables to async programming. Build real-world projects and earn a verifiable certification.",
       longDescription:
-        "This certification covers everything from JavaScript basics through advanced concepts. You'll write code, take quizzes, and prove your knowledge with a proctored final exam.",
+        "This certification covers everything from JavaScript basics through advanced concepts. You'll write code, take quizzes, and prove your knowledge with a final certification exam.",
       category: "Web Development",
       difficulty: Difficulty.BEGINNER,
       price: 999,
@@ -538,7 +538,7 @@ Output: "olleh"
 \`\`\`
 
 \`\`\`
-Input:  "MindScrapper"
+Input:  "AMNEXT"
 Output: "egrофnraeL"
 \`\`\``,
       difficulty: Difficulty.BEGINNER,
@@ -553,7 +553,7 @@ Output: "egrофnraeL"
       },
       testCases: [
         { input: "hello", expectedOutput: "olleh", hidden: false },
-        { input: "MindScrapper", expectedOutput: "egrоFnraeL", hidden: false },
+        { input: "AMNEXT", expectedOutput: "TXENMA", hidden: false },
         { input: "abcde", expectedOutput: "edcba", hidden: true },
       ],
       constraints: "1 ≤ s.length ≤ 10⁵",
@@ -657,9 +657,9 @@ Output: 5   // 0, 1, 1, 2, 3, 5
   console.log("\n✅ Seed complete!\n");
   console.log("─────────────────────────────────────");
   console.log("Test accounts:");
-  console.log("  Admin      : admin@MindScrapper.dev      / Admin@123");
-  console.log("  Instructor : instructor@MindScrapper.dev / Instr@123");
-  console.log("  Student    : student@MindScrapper.dev    / Student@123");
+  console.log("  Admin      : admin@amnext.academy      / Admin@123");
+  console.log("  Instructor : instructor@amnext.academy / Instr@123");
+  console.log("  Student    : student@amnext.academy    / Student@123");
   console.log("─────────────────────────────────────\n");
 }
 

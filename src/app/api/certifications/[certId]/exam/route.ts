@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 export async function GET(
   _req: NextRequest,
@@ -12,10 +13,8 @@ export async function GET(
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   // Must be enrolled
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_certId: { userId: session.user.id, certId: params.certId } },
-  });
-  if (!enrollment) return NextResponse.json({ error: "Not enrolled" }, { status: 403 });
+  if (!(await hasFullCourseAccess(session.user.id, params.certId)))
+    return NextResponse.json({ error: "Course entitlement required" }, { status: 403 });
 
   const exam = await prisma.assessment.findFirst({
     where:   { certId: params.certId, type: "CERTIFICATION_EXAM" },

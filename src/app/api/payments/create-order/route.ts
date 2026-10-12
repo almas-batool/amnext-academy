@@ -1,6 +1,8 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
+import { getCoursePrice } from "@/lib/discounts";
 import Stripe from "stripe";
 
 export async function POST(req: NextRequest) {
@@ -12,28 +14,22 @@ export async function POST(req: NextRequest) {
     }
 
     const { certId } = await req.json();
+    if (typeof certId !== "string" || !certId) {
+      return NextResponse.json({ error: "Certification is required" }, { status: 400 });
+    }
 
     const cert = await prisma.certification.findUnique({
       where: { id: certId },
     });
 
-    if (!cert) {
+    if (!cert || cert.status !== "PUBLISHED") {
       return NextResponse.json(
-        { error: "Certification not found" },
+        { error: "Certification not available" },
         { status: 404 }
       );
     }
 
-    const existing = await prisma.enrollment.findUnique({
-      where: {
-        userId_certId: {
-          userId: session.user.id,
-          certId,
-        },
-      },
-    });
-
-    if (existing) {
+    if (await hasFullCourseAccess(session.user.id, certId)) {
       return NextResponse.json(
         { error: "Already enrolled" },
         { status: 400 }
@@ -49,7 +45,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const amount = Math.round(Number(cert.price) * 100);
+    const pricing = await getCoursePrice(cert);
+    if (pricing.price === 0 && pricing.offerId) {
+      await prisma.enrollment.upsert({
+        where: { userId_certId: { userId: session.user.id, certId } },
+        create: { userId: session.user.id, certId, paidAmount: 0, offerId: pricing.offerId },
+        update: { paidAmount: 0, offerId: pricing.offerId },
+      });
+      return NextResponse.json({ data: { unlocked: true } });
+    }
+
+    const amount = Math.round(pricing.price * 100);
     if (!Number.isSafeInteger(amount) || amount <= 0) {
       return NextResponse.json(
         { error: "This course has an invalid price." },
@@ -114,9 +120,10 @@ export async function POST(req: NextRequest) {
         certId,
         gateway: "STRIPE",
         gatewayId: sessionCheckout.id,
-        amount: cert.price,
+        amount: pricing.price,
         currency: "USD",
         status: "PENDING",
+        metadata: { listPrice: pricing.listPrice, offerId: pricing.offerId },
       },
     });
 

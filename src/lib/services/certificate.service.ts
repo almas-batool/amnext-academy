@@ -4,6 +4,8 @@
 // ─────────────────────────────────────────────────────────────
 
 import { nanoid } from "nanoid";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { prisma } from "@/lib/prisma";
 import { uploadToR2 } from "@/lib/services/storage.service";
 import { sendCertificateEmail } from "@/lib/services/email.service";
@@ -70,6 +72,7 @@ function buildCertificateSVG(d: {
   score?:    number;
   verifyUrl: string;
 }): string {
+  const brandLogo = `data:image/png;base64,${readFileSync(join(process.cwd(), "public", "amnext-logo.png")).toString("base64")}`;
   const safe = (s: string) =>
     s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
@@ -110,7 +113,9 @@ function buildCertificateSVG(d: {
   <polygon points="880,616 844,616 880,580" fill="#f59e0b" opacity="0.4"/>
 
   <!-- Brand -->
-  <text x="450" y="82" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#6366f1" letter-spacing="8">AMNext Academy</text>
+  <image href="${brandLogo}" x="430" y="24" width="40" height="40" preserveAspectRatio="xMidYMid meet"/>
+  <text x="450" y="76" text-anchor="middle" font-family="Georgia,serif" font-size="13" fill="#6366f1" letter-spacing="5">AMNEXT ACADEMY</text>
+  <text x="450" y="96" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="#a5b4fc" letter-spacing="2">BY AMERICAN NEXUS T.</text>
 
   <!-- Title -->
   <text x="450" y="148" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="url(#gold)" font-weight="bold">Certificate of Completion</text>
@@ -144,4 +149,3 @@ function buildCertificateSVG(d: {
   <text x="730" y="552" text-anchor="middle" font-family="Georgia,serif" font-size="11" fill="#6366f1">${safe(d.verifyUrl)}</text>
 </svg>`;
 }
-

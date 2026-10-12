@@ -119,7 +119,7 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
             instructorId,
             title: course.title,
             slug: course.slug,
-            description: `Build practical capability in ${course.title} through focused projects, guided practice, and industry-aligned assessment.`,
+            description: `Build practical capability in ${course.title} through focused projects, guided practice, and applied assessment.`,
             longDescription: `This professional ${course.title} program takes learners through ${course.topics.join(", ")}. Target audience: ${course.audience}`,
             category: course.category,
             difficulty: course.difficulty,
@@ -129,7 +129,6 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
             thumbnail: thumbnail(course.image),
             learningOutcomes: course.topics.slice(0, 6).map((topic) => `Apply ${topic.toLowerCase()} to a practical ${course.title} project.`),
             prerequisites: course.prerequisites,
-            targetAudience: course.audience,
             tags: course.skills,
             totalChapters: course.topics.length,
             duration: course.duration,
@@ -150,7 +149,6 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
             thumbnail: thumbnail(course.image),
             learningOutcomes: course.topics.slice(0, 6).map((topic) => `Apply ${topic.toLowerCase()} to a practical ${course.title} project.`),
             prerequisites: course.prerequisites,
-            targetAudience: course.audience,
             tags: course.skills,
             totalChapters: course.topics.length,
             duration: course.duration,
@@ -158,6 +156,7 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
         });
 
     await prisma.chapter.deleteMany({ where: { certId: cert.id } });
+    await prisma.assessment.deleteMany({ where: { certId: cert.id } });
     await prisma.chapter.createMany({
       data: course.topics.map((topic, index) => ({
         certId: cert.id,
@@ -172,10 +171,9 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
       { suffix: "quiz", title: `${course.title} Practice Quiz`, type: AssessmentType.QUIZ, passMark: 70, timeLimit: 20, maxAttempts: 5 },
       { suffix: "exam", title: `${course.title} Certification Exam`, type: AssessmentType.CERTIFICATION_EXAM, passMark: 70, timeLimit: 60, maxAttempts: 3 },
     ]) {
-      const assessmentId = `asm_${course.slug.replace(/-/g, "_")}_${assessment.suffix}`;
-      const assessmentRecord = await prisma.assessment.upsert({
-        where: { id: assessmentId },
-        update: {
+      await prisma.assessment.create({
+        data: {
+          id: `asm_${course.slug.replace(/-/g, "_")}_${assessment.suffix}`,
           certId: cert.id,
           title: assessment.title,
           description: `Assess practical understanding of ${course.title} and its learning modules.`,
@@ -184,25 +182,10 @@ export async function seedCourses(prisma: PrismaClient, instructorId: string) {
           timeLimit: assessment.timeLimit,
           randomize: true,
           maxAttempts: assessment.maxAttempts,
+          questions: {
+            create: course.topics.map((topic, index) => questionFor(course, topic, index + 1)),
+          },
         },
-        create: {
-          id: assessmentId,
-          certId: cert.id,
-          title: assessment.title,
-          description: `Assess practical understanding of ${course.title} and its learning modules.`,
-          type: assessment.type,
-          passMark: assessment.passMark,
-          timeLimit: assessment.timeLimit,
-          randomize: true,
-          maxAttempts: assessment.maxAttempts,
-        },
-      });
-      await prisma.question.deleteMany({ where: { assessmentId: assessmentRecord.id } });
-      await prisma.question.createMany({
-        data: course.topics.map((topic, index) => ({
-          ...questionFor(course, topic, index + 1),
-          assessmentId: assessmentRecord.id,
-        })),
       });
     }
     seeded.set(course.slug, cert);

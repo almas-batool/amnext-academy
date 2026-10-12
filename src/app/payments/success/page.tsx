@@ -2,8 +2,10 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, CheckCircle2, Clock3, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { prisma } from "@/lib/prisma";
+import { getAuthSession } from "@/lib/auth";
 import { getStripeClient } from "@/lib/payments/stripe";
 import { formatCurrency } from "@/lib/utils";
+import { PaymentStatusPoller } from "./status-poller";
 
 export const metadata = { title: "Payment successful" };
 export const dynamic = "force-dynamic";
@@ -13,6 +15,7 @@ type PaymentSuccessPageProps = {
 };
 
 export default async function PaymentSuccessPage({ searchParams }: PaymentSuccessPageProps) {
+  const authSession = await getAuthSession();
   const sessionId = searchParams.session_id;
   let stripeSession: Awaited<ReturnType<Awaited<ReturnType<typeof getStripeClient>>["checkout"]["sessions"]["retrieve"]>> | null = null;
   if (sessionId && /^cs_(test|live)_[A-Za-z0-9]+$/.test(sessionId)) {
@@ -24,32 +27,42 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
     }
   }
 
-  const payment = stripeSession?.mode === "payment" && stripeSession.metadata?.certId && stripeSession.metadata?.userId
+  const payment = stripeSession?.mode === "payment" &&
+    (stripeSession.metadata?.certId || stripeSession.metadata?.planId) &&
+    stripeSession.metadata?.userId === authSession?.user.id
     ? await prisma.payment.findFirst({
         where: {
           gatewayId: stripeSession.id,
           gateway: "STRIPE",
-          certId: stripeSession.metadata.certId,
-          userId: stripeSession.metadata.userId,
+          certId: stripeSession.metadata.certId ?? null,
+          planId: stripeSession.metadata.planId ?? null,
+          userId: authSession.user.id,
         },
       })
     : null;
-  const stripeConfirmed = stripeSession?.payment_status === "paid" && !!payment;
-  const enrollment = stripeConfirmed && payment
+  const stripeConfirmed = stripeSession?.payment_status === "paid" && payment?.status === "COMPLETED";
+  const enrollment = stripeConfirmed && payment?.certId
     ? await prisma.enrollment.findUnique({
         where: { userId_certId: { userId: payment.userId, certId: payment.certId } },
         select: { id: true },
       })
     : null;
-  const course = stripeConfirmed && payment
+  const planEnrollment = stripeConfirmed && payment?.planId
+    ? await prisma.planEnrollment.findFirst({
+        where: { userId: payment.userId, planId: payment.planId, paymentId: payment.id, active: true },
+        include: { plan: { select: { name: true } } },
+      })
+    : null;
+  const course = stripeConfirmed && payment?.certId
     ? await prisma.certification.findUnique({ where: { id: payment.certId }, select: { title: true } })
     : null;
-  const pending = stripeSession?.payment_status === "unpaid" && !!payment;
-  const displaySuccess = stripeConfirmed;
+  const fulfilled = !!enrollment || !!planEnrollment;
+  const pending = !!payment && stripeSession?.mode === "payment" && (!stripeConfirmed || !fulfilled);
+  const displaySuccess = stripeConfirmed && fulfilled;
   const continueHref = payment
-    ? enrollment
+    ? payment.certId
       ? `/certifications/${payment.certId}/learn`
-      : `/certifications/${payment.certId}`
+      : "/dashboard"
     : "/courses";
   const paidAmount = stripeSession?.amount_total != null
     ? formatCurrency(stripeSession.amount_total / 100)
@@ -63,18 +76,18 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
             <h1 className="mt-5 text-2xl font-bold">Payment Successful</h1>
             <p className="mt-2 text-muted-foreground">
-              {course?.title ?? "Your course"} {enrollment
-                ? "is ready in your learning dashboard."
-                : "is confirmed. Your enrollment is syncing and will be available shortly."}
+              {payment?.planId ? `Your ${planEnrollment?.plan.name ?? "membership"} plan is now active.` : "Your course is now unlocked."}
             </p>
+            {course?.title && <p className="mt-1 text-sm text-muted-foreground">{course.title}</p>}
             {paidAmount && <p className="mt-4 text-sm font-medium text-foreground">Paid {paidAmount} USD</p>}
           </>
         ) : pending ? (
           <>
+            {sessionId && <PaymentStatusPoller sessionId={sessionId} />}
             <Clock3 className="mx-auto h-12 w-12 text-amber-400" />
             <h1 className="mt-5 text-2xl font-bold">Payment processing</h1>
             <p className="mt-2 text-muted-foreground">
-              Stripe has not confirmed payment for this session yet. Your course access will be available after confirmation.
+              Stripe payment confirmation and course enrollment are still processing. Access will appear as soon as fulfillment completes.
             </p>
           </>
         ) : (
@@ -88,7 +101,7 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
         )}
         <div className="mt-7 grid gap-3">
           <Button asChild variant="gradient" className="w-full">
-            <Link href="/dashboard"><GraduationCap className="mr-2 h-4 w-4" />Go to My Dashboard</Link>
+            <Link href="/dashboard"><GraduationCap className="mr-2 h-4 w-4" />My Dashboard</Link>
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link href={continueHref}>Continue Learning</Link>

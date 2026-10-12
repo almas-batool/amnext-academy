@@ -16,7 +16,7 @@ const features = [
     title: "Live Coding Practice",
     color: "from-emerald-500 to-teal-500",
     description:
-      "VS Code-quality Monaco editor with support for 30+ languages via Piston API.",
+      "VS Code-quality Monaco editor with 12 supported programming languages via Piston API.",
   },
   {
     icon: Bot,
@@ -30,7 +30,7 @@ const features = [
     title: "Verifiable Certificates",
     color: "from-amber-500 to-orange-500",
     description:
-      "Pass the proctored exam and earn a certificate with a unique ID anyone can verify online.",
+      "Pass the certification exam and earn a certificate with a unique ID anyone can verify online.",
   },
   {
     icon: Users2,
@@ -87,4 +87,3 @@ export function FeaturesSection() {
     </section>
   );
 }
-

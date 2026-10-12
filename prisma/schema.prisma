@@ -30,6 +30,9 @@ model User {
   examAttempts   ExamAttempt[]
   instructorSubs InstructorSubmission[]
   payments       Payment[]
+  planEnrollments PlanEnrollment[]
+  codeRunUsage   CodeRunUsage[]
+  discountOffersCreated DiscountOffer[] @relation("OfferCreator")
   postVotes      PostVote[]
   profile        Profile?
   submissions    Submission[]
@@ -86,6 +89,7 @@ model Certification {
   codingProblems   CodingProblem[]
   enrollments      Enrollment[]
   submissions      InstructorSubmission[]
+  discountOffers  DiscountOffer[]
 
   @@index([category])
   @@index([status])
@@ -172,8 +176,10 @@ model Enrollment {
   progress    Float         @default(0)
   completedAt DateTime?
   enrolledAt  DateTime      @default(now())
+  offerId     String?
   cert        Certification @relation(fields: [certId], references: [id])
   user        User          @relation(fields: [userId], references: [id])
+  offer       DiscountOffer? @relation(fields: [offerId], references: [id], onDelete: SetNull)
 
   @@unique([userId, certId])
   @@index([userId])
@@ -198,7 +204,8 @@ model Certificate {
 model Payment {
   id        String         @id @default(cuid())
   userId    String
-  certId    String
+  certId    String?
+  planId    String?
   gateway   PaymentGateway
   gatewayId String         @unique
   orderId   String?
@@ -209,9 +216,76 @@ model Payment {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
   user      User           @relation(fields: [userId], references: [id])
+  plan      MembershipPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  planEnrollment PlanEnrollment?
 
   @@index([userId])
   @@index([status])
+}
+
+model MembershipPlan {
+  id                    String            @id @default(cuid())
+  slug                  String            @unique
+  name                  String
+  price                 Decimal           @db.Decimal(10, 2)
+  currency              String            @default("USD")
+  courseDifficulties    Difficulty[]      @default([])
+  monthlyCodingSessions Int               @default(0)
+  mentorshipSessions   Int               @default(0)
+  active                Boolean           @default(true)
+  sortOrder             Int               @default(0)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  payments              Payment[]
+  enrollments           PlanEnrollment[]
+}
+
+model PlanEnrollment {
+  id          String         @id @default(cuid())
+  userId      String
+  planId      String
+  paymentId   String         @unique
+  active      Boolean        @default(true)
+  enrolledAt  DateTime       @default(now())
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan        MembershipPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  payment     Payment        @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, planId])
+  @@index([userId, active])
+}
+
+model DiscountOffer {
+  id          String          @id @default(cuid())
+  name        String
+  certId      String?
+  category    String?
+  difficulty  Difficulty?
+  percentOff  Decimal?        @db.Decimal(5, 2)
+  fixedPrice  Decimal?        @db.Decimal(10, 2)
+  startsAt    DateTime
+  endsAt      DateTime?
+  active      Boolean         @default(true)
+  createdById String
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  certification Certification? @relation(fields: [certId], references: [id], onDelete: Cascade)
+  createdBy   User            @relation("OfferCreator", fields: [createdById], references: [id])
+  enrollments Enrollment[]
+
+  @@index([certId, active, startsAt, endsAt])
+  @@index([category, active, startsAt, endsAt])
+  @@index([difficulty, active, startsAt, endsAt])
+}
+
+model CodeRunUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  month     DateTime @db.Date
+  sessions  Int      @default(0)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
 }
 
 model CodingProblem {

@@ -5,6 +5,7 @@ import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { runTestCases } from "@/lib/services/piston.service";
 import { awardXP } from "@/lib/services/gamification.service";
+import { consumeCodingSession } from "@/lib/coding-allowance";
 
 export async function POST(req: NextRequest) {
   const session = await getAuthSession();
@@ -23,6 +24,9 @@ export async function POST(req: NextRequest) {
   });
   if (!problem)
     return NextResponse.json({ error: "Problem not found" }, { status: 404 });
+
+  const allowance = await consumeCodingSession(session.user.id);
+  if (!allowance.allowed) return NextResponse.json({ error: "Your plan's monthly coding allowance has been reached", remaining: 0 }, { status: 429 });
 
   const testCases = problem.testCases as Array<{
     input: string;

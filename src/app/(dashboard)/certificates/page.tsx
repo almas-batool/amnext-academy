@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Award, Download, ExternalLink, Share2 } from "lucide-react";
 import { formatDate } from "@/lib/utils";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export const metadata = { title: "My Certificates" };
 
@@ -42,9 +43,7 @@ export default async function CertificatesPage() {
             <Card key={c.id} className="overflow-hidden">
               {/* Certificate preview */}
               <div className="bg-gradient-to-br from-violet-900 via-indigo-900 to-blue-900 p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-amber-400/20 border-2 border-amber-400/40 flex items-center justify-center mx-auto mb-4">
-                  <Award className="w-8 h-8 text-amber-400" />
-                </div>
+                <BrandLogo size={64} className="mx-auto mb-4" />
                 <p className="text-white/60 text-xs uppercase tracking-widest mb-1">Certificate of Completion</p>
                 <p className="text-white font-bold text-lg">{c.cert.title}</p>
                 {c.score && (

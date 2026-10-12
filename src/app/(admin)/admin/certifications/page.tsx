@@ -77,7 +77,7 @@ export default async function AdminCertificationsPage() {
                   <Badge variant="secondary" className="text-[10px]">{c.category}</Badge>
                 </td>
                 <td className="px-4 py-3 font-medium">
-                  {Number(c.price) === 0 ? "Free" : formatCurrency(Number(c.price), c.currency)}
+                  {Number(c.price) === 0 ? "Free" : formatCurrency(Number(c.price), "USD")}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">
                   <span className="flex items-center gap-1">

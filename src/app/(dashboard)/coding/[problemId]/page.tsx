@@ -41,7 +41,7 @@ export default async function ProblemPage({
           </Badge>
         </div>
         <ScrollArea className="flex-1">
-          <div className="p-4 prose-AMNext Academy text-sm">
+          <div className="p-4 prose-amnext text-sm">
             <div
               dangerouslySetInnerHTML={{
                 __html: problem.description.replace(/\n/g, "<br/>"),

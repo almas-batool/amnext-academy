@@ -90,7 +90,16 @@ export function EnrollButton({
           return;
         }
 
-      window.location.href = paymentJson.data.checkoutUrl;
+      const checkoutUrl = paymentJson.data?.checkoutUrl;
+      if (paymentJson.data?.unlocked) {
+        router.push(`/certifications/${certId}/learn`);
+        router.refresh();
+        return;
+      }
+      if (!checkoutUrl) {
+        throw new Error("Stripe did not return a checkout URL.");
+      }
+      window.location.href = checkoutUrl;
     } catch (err) {
       console.error(err);
 

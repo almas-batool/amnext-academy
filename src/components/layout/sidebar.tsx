@@ -28,10 +28,12 @@ import {
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { APP_NAME } from "@/config/constants";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 const NAV_STUDENT = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/certifications", label: "Certifications", icon: GraduationCap },
+  { href: "/pricing", label: "Plans & Pricing", icon: Award },
   { href: "/coding", label: "Coding Practice", icon: Code2 },
   { href: "/ai-tutor", label: "AI Tutor", icon: Bot },
   { href: "/community", label: "Community", icon: Users2 },
@@ -51,6 +53,7 @@ const NAV_ADMIN = [
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/submissions", label: "Submissions", icon: CheckSquare },
   { href: "/admin/users", label: "Users", icon: Users2 },
+  { href: "/admin/plans", label: "Plans & Offers", icon: Settings },
   {
     href: "/admin/certifications",
     label: "Certifications",
@@ -80,9 +83,7 @@ export function Sidebar() {
     >
       {/* Logo */}
       <div className="flex items-center gap-3 h-16 px-4 border-b border-border shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shrink-0">
-          <span className="text-white font-bold text-sm">MS</span>
-        </div>
+        <BrandLogo size={34} />
         <AnimatePresence>
           {!collapsed && (
             <motion.span
@@ -91,7 +92,7 @@ export function Sidebar() {
               exit={{ opacity: 0 }}
               className="font-bold text-foreground text-sm whitespace-nowrap"
             >
-              {APP_NAME}
+              <span className="flex flex-col"><span>{APP_NAME}</span><span className="text-[8px] font-medium tracking-[0.1em] text-muted-foreground">BY AMERICAN NEXUS T.</span></span>
             </motion.span>
           )}
         </AnimatePresence>
@@ -150,4 +151,3 @@ export function Sidebar() {
     </motion.aside>
   );
 }
-

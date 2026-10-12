@@ -1,0 +1,68 @@
+import type Stripe from "stripe";
+import { prisma } from "@/lib/prisma";
+
+type CheckoutSession = Pick<
+  Stripe.Checkout.Session,
+  "id" | "mode" | "payment_status" | "metadata" | "amount_subtotal" | "currency"
+>;
+
+export async function fulfillStripeCheckout(session: CheckoutSession) {
+  const userId = session.metadata?.userId;
+  const certId = session.metadata?.certId ?? null;
+  const planId = session.metadata?.planId ?? null;
+  if (
+    session.mode !== "payment" ||
+    session.payment_status !== "paid" ||
+    !userId ||
+    (!certId && !planId) ||
+    session.currency !== "usd"
+  ) return false;
+
+  const payment = await prisma.payment.findUnique({
+    where: { gatewayId: session.id },
+  });
+  if (!payment) throw new Error("Stripe Checkout payment record is not available yet");
+  if (payment.gateway !== "STRIPE" || payment.userId !== userId || payment.currency !== "USD" ||
+      payment.certId !== certId || payment.planId !== planId ||
+      session.amount_subtotal !== Math.round(Number(payment.amount) * 100)) return false;
+
+  if (planId) {
+    const plan = await prisma.membershipPlan.findUnique({ where: { id: planId }, select: { id: true } });
+    const metadata = payment.metadata as { listPrice?: number | string } | null;
+    if (!plan || Number(metadata?.listPrice) !== Number(payment.amount)) return false;
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({ where: { id: payment.id }, data: { status: "COMPLETED" } });
+      await tx.planEnrollment.updateMany({ where: { userId, active: true, planId: { not: planId } }, data: { active: false } });
+      await tx.planEnrollment.upsert({
+        where: { userId_planId: { userId, planId } },
+        create: { userId, planId, paymentId: payment.id, active: true },
+        update: { paymentId: payment.id, active: true },
+      });
+    });
+    return true;
+  }
+
+  if (!certId) return false;
+
+  const certification = await prisma.certification.findUnique({
+    where: { id: certId },
+    select: { price: true },
+  });
+  const metadata = payment.metadata as { listPrice?: number | string } | null;
+  const originalPrice = Number(metadata?.listPrice ?? payment.amount);
+  if (!certification || Number(certification.price) !== originalPrice) return false;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: "COMPLETED" },
+    });
+    await tx.enrollment.upsert({
+      where: { userId_certId: { userId, certId } },
+      create: { userId, certId, paidAmount: payment.amount },
+      update: { paidAmount: payment.amount, offerId: null },
+    });
+  });
+
+  return true;
+}

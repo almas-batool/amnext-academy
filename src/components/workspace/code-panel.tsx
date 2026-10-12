@@ -26,16 +26,16 @@ interface Props {
 }
 
 const DEFAULT_CODE: Record<SupportedLanguage, string> = {
-  javascript: `console.log("Hello AMNext Academy");`,
+  javascript: `console.log("Hello AMNEXT ACADEMY");`,
 
-  typescript: `console.log("Hello AMNext Academy");`,
+  typescript: `console.log("Hello AMNEXT ACADEMY");`,
 
-  python: `print("Hello AMNext Academy")`,
+  python: `print("Hello AMNEXT ACADEMY")`,
 
   java: `
 public class Main {
     public static void main(String[] args){
-        System.out.println("Hello AMNext Academy");
+        System.out.println("Hello AMNEXT ACADEMY");
     }
 }
 `,
@@ -45,7 +45,7 @@ public class Main {
 using namespace std;
 
 int main() {
-    cout<<"Hello AMNext Academy";
+    cout<<"Hello AMNEXT ACADEMY";
     return 0;
 }
 `,
@@ -54,7 +54,7 @@ int main() {
 #include<stdio.h>
 
 int main() {
-    printf("Hello AMNext Academy");
+    printf("Hello AMNEXT ACADEMY");
     return 0;
 }
 `,
@@ -65,19 +65,19 @@ package main
 import "fmt"
 
 func main() {
-    fmt.Println("Hello AMNext Academy")
+    fmt.Println("Hello AMNEXT ACADEMY")
 }
 `,
 
   rust: `
 fn main() {
-    println!("Hello AMNext Academy");
+    println!("Hello AMNEXT ACADEMY");
 }
 `,
 
   php: `
 <?php
-echo "Hello AMNext Academy";
+echo "Hello AMNEXT ACADEMY";
 ?>
 `,
 };

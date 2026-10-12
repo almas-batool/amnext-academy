@@ -7,9 +7,10 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const FROM    = process.env.EMAIL_FROM    ?? "noreply@AMNext Academy.dev";
+const FROM    = process.env.EMAIL_FROM    ?? "noreply@amnext.academy";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const APP     = "AMNext Academy";
+const APP     = "AMNEXT ACADEMY";
+const BYLINE  = "BY AMERICAN NEXUS T.";
 
 // ── Shared layout wrapper ──────────────────────────────────────
 function emailLayout(content: string): string {
@@ -28,7 +29,7 @@ function emailLayout(content: string): string {
           <tr>
             <td style="background:linear-gradient(135deg,#4f46e5,#7c3aed);padding:32px 40px">
               <h1 style="margin:0;color:#fff;font-size:28px;font-weight:700;letter-spacing:-0.5px">${APP}</h1>
-              <p style="margin:4px 0 0;color:rgba(255,255,255,.7);font-size:14px">Your AI-powered learning platform</p>
+              <p style="margin:4px 0 0;color:rgba(255,255,255,.7);font-size:12px;letter-spacing:1px">${BYLINE}</p>
             </td>
           </tr>
           <!-- Body -->
@@ -127,4 +128,3 @@ export async function sendCertificateEmail(
     `),
   });
 }
-

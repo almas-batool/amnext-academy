@@ -15,15 +15,18 @@ import {
   DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
 export function TopNav() {
   const { data: session } = useSession();
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const [themeReady, setThemeReady] = useState(false);
   const router = useRouter();
   const [search, setSearch] = useState("");
+
+  useEffect(() => setThemeReady(true), []);
 
   const { data: profile } = useQuery({
     queryKey: ["profile", session?.user?.id],
@@ -71,8 +74,8 @@ export function TopNav() {
         )}
 
         {/* Theme toggle */}
-        <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        <Button variant="ghost" size="icon" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" disabled={!themeReady} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+          {themeReady && resolvedTheme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </Button>
 
         {/* Notifications */}

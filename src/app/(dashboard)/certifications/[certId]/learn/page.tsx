@@ -1,9 +1,6 @@
-// ─────────────────────────────────────────────────────────────
-//  src/app/(dashboard)/certifications/[certId]/learn/page.tsx
-//  Three-panel learning workspace: PDF | Notes | Code Editor
-// ─────────────────────────────────────────────────────────────
-import { redirect, notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAuthSession } from "@/lib/auth";
+import { hasFullCourseAccess, isFreeChapterOrder } from "@/lib/certifications/access";
 import { prisma } from "@/lib/prisma";
 import { WorkspaceClient } from "@/components/workspace/workspace-client";
 
@@ -13,55 +10,73 @@ export default async function LearnPage({
   params,
   searchParams,
 }: {
-  params:       { certId: string };
+  params: { certId: string };
   searchParams: { chapter?: string };
 }) {
   const session = await getAuthSession();
-  if (!session) redirect("/login");
+  const requestedChapter = searchParams.chapter
+    ? await prisma.chapter.findFirst({
+        where: { id: searchParams.chapter, certId: params.certId },
+        select: { id: true, order: true },
+      })
+    : null;
+  if (searchParams.chapter && !requestedChapter) notFound();
 
-  // Must be enrolled
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_certId: { userId: session.user.id, certId: params.certId } },
-  });
-  if (!enrollment) redirect(`/certifications/${params.certId}`);
+  const hasFullAccess = session
+    ? await hasFullCourseAccess(session.user.id, params.certId)
+    : false;
+  if (requestedChapter && !isFreeChapterOrder(requestedChapter.order) && !hasFullAccess)
+    redirect(`/courses/${params.certId}#modules`);
 
   const cert = await prisma.certification.findUnique({
-    where:   { id: params.certId },
+    where: { id: params.certId },
     include: {
-      chapters:       { orderBy: { order: "asc" } },
+      chapters: {
+        where: hasFullAccess ? {} : { order: { in: [1, 2] } },
+        orderBy: { order: "asc" },
+      },
       codingProblems: { orderBy: { difficulty: "asc" }, take: 1 },
-      assessments:    {
+      assessments: {
         select: {
-          id: true, title: true, type: true, passMark: true,
-          timeLimit: true, maxAttempts: true,
+          id: true,
+          title: true,
+          type: true,
+          passMark: true,
+          timeLimit: true,
+          maxAttempts: true,
           _count: { select: { questions: true } },
         },
         orderBy: { createdAt: "asc" },
       },
     },
   });
-  if (!cert) notFound();
+  if (!cert || cert.status !== "PUBLISHED") notFound();
 
-  // Fetch the student's latest attempt for each assessment (for status display)
-  const attempts = await prisma.examAttempt.findMany({
-    where:   { userId: session.user.id, assessmentId: { in: cert.assessments.map((a) => a.id) } },
-    orderBy: { completedAt: "desc" },
-  });
-  const latestAttempt = new Map<string, typeof attempts[number]>();
-  for (const a of attempts) {
-    if (!latestAttempt.has(a.assessmentId)) latestAttempt.set(a.assessmentId, a);
+  const attempts = session
+    ? await prisma.examAttempt.findMany({
+        where: {
+          userId: session.user.id,
+          assessmentId: { in: cert.assessments.map((assessment) => assessment.id) },
+        },
+        orderBy: { completedAt: "desc" },
+      })
+    : [];
+  const latestAttempt = new Map<string, (typeof attempts)[number]>();
+  for (const attempt of attempts) {
+    if (!latestAttempt.has(attempt.assessmentId)) latestAttempt.set(attempt.assessmentId, attempt);
   }
-  const assessmentsWithStatus = cert.assessments.map((a) => ({
-    ...a,
-    latestAttempt: latestAttempt.get(a.id)
-      ? { score: latestAttempt.get(a.id)!.score, passed: latestAttempt.get(a.id)!.passed }
+  const assessmentsWithStatus = cert.assessments.map((assessment) => ({
+    ...assessment,
+    latestAttempt: latestAttempt.get(assessment.id)
+      ? {
+          score: latestAttempt.get(assessment.id)!.score,
+          passed: latestAttempt.get(assessment.id)!.passed,
+        }
       : null,
   }));
-
-  const activeChapter =
-    (searchParams.chapter
-      ? cert.chapters.find((c) => c.id === searchParams.chapter)
-      : null) ?? cert.chapters[0] ?? null;
+  const activeChapter = requestedChapter
+    ? cert.chapters.find((chapter) => chapter.id === requestedChapter.id) ?? null
+    : cert.chapters[0] ?? null;
 
   return (
     <WorkspaceClient
@@ -70,7 +85,7 @@ export default async function LearnPage({
       activeChapter={activeChapter as any}
       firstProblem={cert.codingProblems[0] ?? null}
       assessments={assessmentsWithStatus as any}
-      userId={session.user.id}
+      userId={session?.user.id ?? ""}
     />
   );
 }

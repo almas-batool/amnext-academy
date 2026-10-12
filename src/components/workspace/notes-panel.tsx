@@ -17,7 +17,7 @@ export function NotesPanel({ chapter }: { chapter: Chapter | null }) {
 
   return (
     <ScrollArea className="h-full">
-      <div className="p-6 prose-AMNext Academy max-w-none">
+      <div className="p-6 prose-amnext max-w-none">
         {chapter.content ? (
           <div
             dangerouslySetInnerHTML={{ __html: mdToHtml(chapter.content) }}

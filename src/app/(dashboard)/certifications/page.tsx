@@ -64,7 +64,7 @@ function CertCard({ cert }: { cert: any }) {
             <span className="font-bold text-xl">
               {Number(cert.price) === 0
                 ? <span className="text-emerald-400">Free</span>
-                : formatCurrency(Number(cert.price), cert.currency)}
+                : formatCurrency(Number(cert.price), "USD")}
             </span>
             <span className="text-xs text-primary font-medium group-hover:underline">View course →</span>
           </div>
@@ -104,7 +104,7 @@ export default function CertificationsPage() {
       <div>
         <h1 className="text-3xl font-bold">Certifications</h1>
         <p className="text-muted-foreground mt-1">
-          Browse {total} industry-recognised certifications
+          Browse {total} verifiable certifications
         </p>
       </div>
 
@@ -195,4 +195,3 @@ export default function CertificationsPage() {
     </div>
   );
 }
-

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
+import { getCoursePrice } from "@/lib/discounts";
 
 export async function CertsSection() {
   const certs = await prisma.certification.findMany({
@@ -15,6 +16,8 @@ export async function CertsSection() {
     include: { _count: { select: { enrollments: true } } },
   });
 
+  const pricedCerts = await Promise.all(certs.map(async (cert) => ({ cert, pricing: await getCoursePrice(cert) })));
+
   return (
     <section id="certifications" className="py-24 px-4 bg-muted/30">
       <div className="max-w-7xl mx-auto">
@@ -22,7 +25,7 @@ export async function CertsSection() {
           <div>
             <h2 className="text-4xl font-bold mb-2">Popular Courses</h2>
             <p className="text-muted-foreground">
-              Industry-recognised credentials to advance your career
+              Verifiable credentials to demonstrate your learning
             </p>
           </div>
           <Button asChild variant="outline" className="gap-2 hidden md:flex">
@@ -33,7 +36,7 @@ export async function CertsSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {certs.map((cert) => (
+          {pricedCerts.map(({ cert, pricing }) => (
             <Link key={cert.id} href={`/courses/${cert.id}`}>
               <div className="rounded-xl border border-border bg-card hover:border-primary/40 hover:shadow-lg transition-all overflow-hidden group">
                 {cert.thumbnail && (
@@ -66,7 +69,8 @@ export async function CertsSection() {
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-lg text-foreground">
-                      {formatCurrency(Number(cert.price), cert.currency)}
+                      {pricing.price === 0 ? <span className="text-emerald-400">Free</span> : formatCurrency(pricing.price, "USD")}
+                      {pricing.offerId && pricing.price > 0 && <span className="ml-2 text-xs text-muted-foreground line-through">{formatCurrency(pricing.listPrice, "USD")}</span>}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {cert._count.enrollments} students
@@ -81,4 +85,3 @@ export async function CertsSection() {
     </section>
   );
 }
-

@@ -80,29 +80,29 @@
 ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground/50; }
 
 /* ── Prose (markdown content) ──────────────────────────────── */
-.prose-AMNext Academy {
+.prose-amnext {
   @apply text-foreground leading-7;
 }
-.prose-AMNext Academy h1 { @apply text-3xl font-bold mb-4 mt-8 text-foreground; }
-.prose-AMNext Academy h2 { @apply text-2xl font-semibold mb-3 mt-6 text-foreground; }
-.prose-AMNext Academy h3 { @apply text-xl font-semibold mb-2 mt-5 text-foreground; }
-.prose-AMNext Academy p  { @apply mb-4 text-muted-foreground; }
-.prose-AMNext Academy code {
+.prose-amnext h1 { @apply text-3xl font-bold mb-4 mt-8 text-foreground; }
+.prose-amnext h2 { @apply text-2xl font-semibold mb-3 mt-6 text-foreground; }
+.prose-amnext h3 { @apply text-xl font-semibold mb-2 mt-5 text-foreground; }
+.prose-amnext p  { @apply mb-4 text-muted-foreground; }
+.prose-amnext code {
   @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-primary;
 }
-.prose-AMNext Academy pre {
+.prose-amnext pre {
   @apply bg-muted rounded-lg p-4 overflow-x-auto mb-4;
 }
-.prose-AMNext Academy pre code {
+.prose-amnext pre code {
   @apply bg-transparent p-0 text-foreground;
 }
-.prose-AMNext Academy ul { @apply list-disc list-inside mb-4 space-y-1; }
-.prose-AMNext Academy ol { @apply list-decimal list-inside mb-4 space-y-1; }
-.prose-AMNext Academy li { @apply text-muted-foreground; }
-.prose-AMNext Academy blockquote {
+.prose-amnext ul { @apply list-disc list-inside mb-4 space-y-1; }
+.prose-amnext ol { @apply list-decimal list-inside mb-4 space-y-1; }
+.prose-amnext li { @apply text-muted-foreground; }
+.prose-amnext blockquote {
   @apply border-l-4 border-primary pl-4 italic text-muted-foreground mb-4;
 }
-.prose-AMNext Academy a { @apply text-primary underline underline-offset-4 hover:text-primary/80; }
+.prose-amnext a { @apply text-primary underline underline-offset-4 hover:text-primary/80; }
 
 /* ── Animation helpers ─────────────────────────────────────── */
 .animate-gradient-x {

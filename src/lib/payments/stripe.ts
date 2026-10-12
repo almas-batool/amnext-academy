@@ -12,13 +12,13 @@ export async function getStripeClient() {
 
 export async function createPaymentIntent(params: {
   amount:   number;
-  currency: string;
+  currency: "USD";
   metadata: Record<string, string>;
 }) {
   const stripe = await getStripeClient();
   return stripe.paymentIntents.create({
     amount:   Math.round(params.amount * 100),
-    currency: params.currency.toLowerCase(),
+    currency: "usd",
     metadata: params.metadata,
   });
 }

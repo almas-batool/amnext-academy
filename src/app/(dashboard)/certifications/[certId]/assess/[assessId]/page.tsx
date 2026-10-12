@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
 import { AssessmentClient } from "@/components/assessment/assessment-client";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 export async function generateMetadata({
   params,
@@ -25,10 +26,8 @@ export default async function AssessPage({
   const session = await getAuthSession();
   if (!session) redirect("/login");
 
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_certId: { userId: session.user.id, certId: params.certId } },
-  });
-  if (!enrollment) redirect(`/certifications/${params.certId}`);
+  if (!(await hasFullCourseAccess(session.user.id, params.certId)))
+    redirect(`/certifications/${params.certId}`);
 
   const assessment = await prisma.assessment.findUnique({
     where:   { id: params.assessId },

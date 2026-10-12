@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/utils";
 import { CheckCircle2, XCircle, Award, Calendar, User, BookOpen, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 export async function generateMetadata({ params }: { params: { certId: string } }) {
   return { title: `Certificate Verification — ${params.certId}` };
@@ -33,10 +34,8 @@ export default async function VerifyPage({
       <div className="w-full max-w-lg space-y-6">
         {/* Brand */}
         <div className="text-center">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center mx-auto mb-3">
-            <Award className="w-6 h-6 text-white" />
-          </div>
-          <p className="text-sm text-muted-foreground">AMNext Academy Certificate Verification</p>
+          <BrandLogo size={56} className="mx-auto mb-3" />
+          <p className="text-sm text-muted-foreground">AMNEXT ACADEMY · BY AMERICAN NEXUS T.</p>
         </div>
 
         {/* Result card */}
@@ -55,7 +54,7 @@ export default async function VerifyPage({
           </h1>
           <p className="text-muted-foreground text-sm">
             {valid
-              ? "This is a valid, authentic AMNext Academy certificate."
+              ? "This is a valid, authentic AMNEXT ACADEMY certificate."
               : "No certificate found with this ID. It may be invalid or revoked."}
           </p>
         </div>
@@ -128,7 +127,7 @@ export default async function VerifyPage({
         <p className="text-center text-xs text-muted-foreground">
           Verify more certificates at{" "}
           <a href="/verify" className="text-primary hover:underline">
-            AMNext Academy.dev/verify
+            AMNEXT ACADEMY · BY AMERICAN NEXUS T.
           </a>
         </p>
       </div>

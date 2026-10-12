@@ -126,7 +126,7 @@ export function CourseEditorClient({ cert }: { cert: Cert }) {
             <Badge variant="secondary">{cert.category}</Badge>
             <Badge variant="outline">{cert.difficulty}</Badge>
             <span className="text-sm text-muted-foreground">
-              {Number(cert.price) === 0 ? "Free" : formatCurrency(Number(cert.price), cert.currency)}
+              {Number(cert.price) === 0 ? "Free" : formatCurrency(Number(cert.price), "USD")}
             </span>
           </div>
         </div>

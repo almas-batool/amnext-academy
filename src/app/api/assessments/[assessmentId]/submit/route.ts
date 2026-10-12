@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
 import { awardXP }        from "@/lib/services/gamification.service";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 export async function POST(
   req: NextRequest,
@@ -21,6 +22,8 @@ export async function POST(
     include: { questions: true },
   });
   if (!assessment) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!(await hasFullCourseAccess(session.user.id, assessment.certId)))
+    return NextResponse.json({ error: "Course entitlement required" }, { status: 403 });
 
   // Check max attempts
   if (assessment.maxAttempts) {

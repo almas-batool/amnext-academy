@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { hasFullCourseAccess, isFreeChapterOrder } from "@/lib/certifications/access";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -36,6 +37,19 @@ export async function POST(req: NextRequest) {
       where: { id: chapterId },
     });
     if (chapter) {
+      if (certId && chapter.certId !== certId)
+        return new Response(JSON.stringify({ error: "Chapter not found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        });
+      if (
+        !isFreeChapterOrder(chapter.order) &&
+        !(await hasFullCourseAccess(session.user.id, chapter.certId))
+      )
+        return new Response(JSON.stringify({ error: "Course purchase required" }), {
+          status: 403,
+          headers: { "Content-Type": "application/json" },
+        });
       chapterTitle = chapter.title;
       contextText = chapter.content ?? chapter.summary ?? "";
     }

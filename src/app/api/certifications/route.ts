@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
 import { slugify }        from "@/lib/utils";
+import { getCoursePrice } from "@/lib/discounts";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
@@ -41,7 +42,12 @@ export async function GET(req: NextRequest) {
     prisma.certification.count({ where }),
   ]);
 
-  return NextResponse.json({ items, total, page, pageSize, hasMore: total > page * pageSize });
+  const pricedItems = await Promise.all(items.map(async (item) => {
+    const effective = await getCoursePrice(item);
+    return { ...item, effectivePrice: effective.price, hasActiveOffer: effective.offerId !== null };
+  }));
+
+  return NextResponse.json({ items: pricedItems, total, page, pageSize, hasMore: total > page * pageSize });
 }
 
 export async function POST(req: NextRequest) {

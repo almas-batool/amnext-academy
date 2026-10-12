@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 export async function GET(
   _req: NextRequest,
@@ -33,6 +34,8 @@ export async function GET(
   });
 
   if (!assessment) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!(await hasFullCourseAccess(session.user.id, assessment.certId)))
+    return NextResponse.json({ error: "Course entitlement required" }, { status: 403 });
 
   let questions = assessment.questions;
   if (assessment.randomize) {

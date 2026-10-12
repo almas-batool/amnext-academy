@@ -2,13 +2,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth";
 import { prisma }         from "@/lib/prisma";
+import { hasFullCourseAccess } from "@/lib/certifications/access";
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: { certId: string } }
 ) {
+  const session = await getAuthSession();
+  const hasFullAccess = session
+    ? await hasFullCourseAccess(session.user.id, params.certId)
+    : false;
   const chapters = await prisma.chapter.findMany({
-    where:   { certId: params.certId },
+    where: {
+      certId: params.certId,
+      ...(hasFullAccess ? {} : { order: { in: [1, 2] } }),
+    },
     orderBy: { order: "asc" },
   });
   return NextResponse.json({ data: chapters });

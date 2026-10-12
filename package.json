@@ -1,5 +1,5 @@
 {
-  "name": "MindScrapper",
+  "name": "amnext-academy",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -51,7 +51,6 @@
     "next-auth": "^4.24.7",
     "next-themes": "^0.3.0",
     "prisma": "^5.16.0",
-    "razorpay": "^2.9.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.52.1",

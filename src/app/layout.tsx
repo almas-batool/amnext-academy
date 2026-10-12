@@ -13,25 +13,30 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: {
-    default: "AMNext Academy – Certify. Code. Grow.",
-    template: "%s | AMNext Academy",
+    default: "AMNEXT ACADEMY — BY AMERICAN NEXUS T. – Certify. Code. Grow.",
+    template: "%s | AMNEXT ACADEMY",
   },
   description:
-    "A modern AI-powered certification platform. Learn through interactive notes, coding practice, and earn industry-recognised certificates.",
+    "A modern AI-powered certification platform. Learn through interactive notes and coding practice, and earn verifiable certificates.",
   keywords: ["certification", "coding", "AI tutor", "e-learning", "programming"],
-  authors: [{ name: "AMNext Academy" }],
+  authors: [{ name: "AMNEXT ACADEMY — BY AMERICAN NEXUS T." }],
   openGraph: {
     type:        "website",
-    locale:      "en_IN",
+    locale:      "en_US",
     url:         process.env.NEXT_PUBLIC_APP_URL,
-    siteName:    "AMNext Academy",
-    title:       "AMNext Academy – Certify. Code. Grow.",
+    siteName:    "AMNEXT ACADEMY",
+    title:       "AMNEXT ACADEMY — BY AMERICAN NEXUS T. – Certify. Code. Grow.",
     description: "AI-powered certification & coding platform.",
   },
   twitter: {
     card:        "summary_large_image",
-    title:       "AMNext Academy",
+    title:       "AMNEXT ACADEMY",
     description: "Certify. Code. Grow.",
+  },
+  icons: {
+    icon: "/amnext-logo.png",
+    shortcut: "/amnext-logo.png",
+    apple: "/amnext-logo.png",
   },
 };
 
@@ -51,4 +56,3 @@ export default function RootLayout({
     </html>
   );
 }
-

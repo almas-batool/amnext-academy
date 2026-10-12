@@ -8,6 +8,11 @@ type CachedAudio = {
   createdAt: number;
 };
 
+type GoogleVoice = {
+  name: string;
+  languageCodes?: string[];
+};
+
 const globalForTTS = globalThis as unknown as {
   ttsCache: Map<string, CachedAudio> | undefined;
 };
@@ -16,14 +21,15 @@ if (process.env.NODE_ENV !== "production") globalForTTS.ttsCache = cache;
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE_ENTRIES = 100;
+let availableVoices: GoogleVoice[] | null = null;
+let availableVoicesExpiresAt = 0;
 
 export function isTTSLanguage(value: unknown): value is TTSLanguage {
   return typeof value === "string" && value in TTS_LANGUAGES;
 }
 
-export function getTTSCacheKey(text: string, language: TTSLanguage): string {
-  const voice = TTS_LANGUAGES[language].voiceName;
-  return createHash("sha256").update(`${text}\n${language}\n${voice}`).digest("hex");
+export function getTTSCacheKey(text: string, language: TTSLanguage, voiceName: string): string {
+  return createHash("sha256").update(`${text}\n${language}\n${voiceName}`).digest("hex");
 }
 
 function getCachedAudio(key: string): Buffer | null {
@@ -44,13 +50,30 @@ function setCachedAudio(key: string, audio: Buffer): void {
   cache.set(key, { audio, createdAt: Date.now() });
 }
 
-async function synthesizeWithGoogle(text: string, language: TTSLanguage): Promise<Buffer> {
-  const apiKey = process.env.GOOGLE_CLOUD_TTS_API_KEY;
-  if (!apiKey) {
-    throw new Error("TTS provider is not configured. Set GOOGLE_CLOUD_TTS_API_KEY.");
-  }
+async function getGoogleVoices(apiKey: string): Promise<GoogleVoice[]> {
+  if (availableVoices && Date.now() < availableVoicesExpiresAt) return availableVoices;
+  const response = await fetch(`https://texttospeech.googleapis.com/v1/voices?key=${encodeURIComponent(apiKey)}`);
+  if (!response.ok) throw new Error("Unable to verify Google TTS voices.");
+  const payload = (await response.json()) as { voices?: GoogleVoice[] };
+  availableVoices = payload.voices ?? [];
+  availableVoicesExpiresAt = Date.now() + 60 * 60 * 1000;
+  return availableVoices;
+}
 
-  const voice = TTS_LANGUAGES[language];
+async function resolveVoice(language: TTSLanguage, apiKey: string): Promise<{ languageCode: string; voiceName: string }> {
+  const config = TTS_LANGUAGES[language];
+  const voices = await getGoogleVoices(apiKey);
+  const requestedLocales = [config.languageCode, ...config.fallbackLocales];
+  for (const locale of requestedLocales) {
+    const exactName = config.voiceNames.find((name) => voices.some((voice) => voice.name === name && voice.languageCodes?.includes(locale)));
+    if (exactName) return { languageCode: locale, voiceName: exactName };
+    const matchingVoice = voices.find((voice) => voice.languageCodes?.includes(locale));
+    if (matchingVoice?.name) return { languageCode: locale, voiceName: matchingVoice.name };
+  }
+  throw new Error(`No Google TTS voice is available for ${config.languageCode}.`);
+}
+
+async function synthesizeWithGoogle(text: string, voice: { languageCode: string; voiceName: string }, apiKey: string): Promise<Buffer> {
   const response = await fetch(`https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -71,18 +94,15 @@ async function synthesizeWithGoogle(text: string, language: TTSLanguage): Promis
   return Buffer.from(payload.audioContent, "base64");
 }
 
-async function translateForNarration(text: string, language: TTSLanguage): Promise<string> {
-  if (language === "en") return text;
+async function translateForNarration(text: string, language: TTSLanguage, apiKey: string): Promise<string> {
+  if (language === "en-US") return text;
 
-  const apiKey = process.env.GOOGLE_CLOUD_TTS_API_KEY;
-  if (!apiKey) {
-    throw new Error("TTS provider is not configured. Set GOOGLE_CLOUD_TTS_API_KEY.");
-  }
+  const translationCode = TTS_LANGUAGES[language].translationCode;
 
   const response = await fetch(`https://translation.googleapis.com/language/translate/v2?key=${encodeURIComponent(apiKey)}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ q: text, target: language, format: "text" }),
+    body: JSON.stringify({ q: text, target: translationCode, format: "text" }),
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
@@ -98,12 +118,18 @@ async function translateForNarration(text: string, language: TTSLanguage): Promi
 }
 
 export async function synthesizeSpeech(text: string, language: TTSLanguage): Promise<{ audio: Buffer; cached: boolean }> {
-  const key = getTTSCacheKey(text, language);
+  const apiKey = process.env.GOOGLE_CLOUD_TTS_API_KEY;
+  if (!apiKey) {
+    throw new Error("TTS provider is not configured. Set GOOGLE_CLOUD_TTS_API_KEY.");
+  }
+
+  const voice = await resolveVoice(language, apiKey);
+  const key = getTTSCacheKey(text, language, voice.voiceName);
   const cached = getCachedAudio(key);
   if (cached) return { audio: cached, cached: true };
 
-  const narrationText = await translateForNarration(text, language);
-  const audio = await synthesizeWithGoogle(narrationText, language);
+  const narrationText = await translateForNarration(text, language, apiKey);
+  const audio = await synthesizeWithGoogle(narrationText, voice, apiKey);
   setCachedAudio(key, audio);
   return { audio, cached: false };
 }

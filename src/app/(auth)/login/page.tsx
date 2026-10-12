@@ -12,7 +12,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { Loader2, Eye, EyeOff, GraduationCap } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -89,9 +90,7 @@ function LoginContent() {
 
       <Card>
         <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center mb-3">
-            <GraduationCap className="w-6 h-6 text-white" />
-          </div>
+          <BrandLogo size={52} className="mx-auto mb-3" />
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription>Sign in to continue learning</CardDescription>
         </CardHeader>

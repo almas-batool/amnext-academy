@@ -41,7 +41,7 @@ export default function CodingPage() {
     <div className="max-w-5xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Coding Practice</h1>
-        <p className="text-muted-foreground mt-1">{total} problems · 30+ languages</p>
+        <p className="text-muted-foreground mt-1">{total} problems · 12 supported languages</p>
       </div>
 
       <div className="flex gap-3 flex-col sm:flex-row">
@@ -138,4 +138,3 @@ export default function CodingPage() {
     </div>
   );
 }
-

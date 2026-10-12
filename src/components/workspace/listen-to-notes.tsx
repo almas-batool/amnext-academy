@@ -20,7 +20,7 @@ function formatTime(value: number): string {
 export function ListenToNotes({ content }: ListenToNotesProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
-  const [language, setLanguage] = useState<TTSLanguage>("en");
+  const [language, setLanguage] = useState<TTSLanguage>("en-US");
   const [speed, setSpeed] = useState(1);
   const [volume, setVolume] = useState(1);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -29,6 +29,17 @@ export function ListenToNotes({ content }: ListenToNotesProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [languageReady, setLanguageReady] = useState(false);
+
+  useEffect(() => {
+    const savedLanguage = window.localStorage.getItem("amnext-tts-language");
+    if (savedLanguage && savedLanguage in TTS_LANGUAGES) setLanguage(savedLanguage as TTSLanguage);
+    setLanguageReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (languageReady) window.localStorage.setItem("amnext-tts-language", language);
+  }, [language, languageReady]);
 
   useEffect(() => {
     setIsPlaying(false);

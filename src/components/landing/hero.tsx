@@ -85,9 +85,9 @@ export function HeroSection() {
 
           <div className="mt-16 grid grid-cols-3 gap-8 max-w-lg mx-auto">
             {[
-              { value: "50+", label: "Certifications" },
-              { value: "10K+", label: "Students" },
-              { value: "95%", label: "Pass Rate" },
+              { value: "40", label: "Courses" },
+              { value: "4", label: "Learning plans" },
+              { value: "10", label: "Note languages" },
             ].map((s) => (
               <div key={s.label} className="text-center">
                 <div className="text-3xl font-bold text-foreground">

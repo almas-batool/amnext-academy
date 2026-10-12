@@ -1,6 +1,7 @@
 //src/app/certificates/[certificateId]/page.tsx
 
 import { notFound } from "next/navigation";
+import { BrandLogo } from "@/components/brand/brand-logo";
 
 interface Props {
   params: {
@@ -25,6 +26,10 @@ export default async function CertificatePage({ params }: Props) {
 
   return (
     <div className="container mx-auto max-w-5xl py-10">
+      <div className="mb-8 flex items-center gap-3">
+        <BrandLogo size={48} />
+        <div><p className="font-semibold">AMNEXT ACADEMY</p><p className="text-xs tracking-wide text-muted-foreground">BY AMERICAN NEXUS T.</p></div>
+      </div>
       <h1 className="text-3xl font-bold mb-8">Certificate Details</h1>
 
       <div className="rounded-xl border p-6 space-y-4">
