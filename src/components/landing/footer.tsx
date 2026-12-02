@@ -17,7 +17,7 @@ export function LandingFooter() {
           {[
             { title: "Platform",  links: [{ href: "/courses", label: "Courses" }, { href: "/coding", label: "Coding Practice" }, { href: "/community", label: "Community" }] },
             { title: "Company",   links: [{ href: "/about", label: "About" }, { href: "/blog", label: "Blog" }, { href: "/careers", label: "Careers" }] },
-            { title: "Legal",     links: [{ href: "/privacy", label: "Privacy Policy" }, { href: "/terms", label: "Terms of Service" }, { href: "/refunds", label: "Refund Policy" }] },
+            { title: "Legal",     links: [{ href: "/privacy", label: "Privacy Policy" }, { href: "/terms", label: "Terms & Conditions" }, { href: "/refunds", label: "Refund Policy" }] },
           ].map(col => (
             <div key={col.title}>
               <h3 className="font-semibold text-sm mb-3">{col.title}</h3>

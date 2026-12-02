@@ -50,6 +50,9 @@ export default withAuth(
           "/reset-password",
           "/verify-email",
           "/verify",
+          "/terms",
+          "/privacy",
+          "/refunds",
         ];
         const isPublic = publicPaths.some(
           (p) => pathname === p || pathname.startsWith(p + "/")
@@ -58,6 +61,7 @@ export default withAuth(
           (req.method === "GET" || req.method === "HEAD") &&
           (pathname === "/amnext-logo.png" || pathname.startsWith("/images/"));
         const isPublicCoursePage = pathname === "/courses" || pathname.startsWith("/courses/");
+        const isPublicTrainingPage = pathname === "/training" || pathname.startsWith("/training/");
         const isPublicPreview = /^\/certifications\/[^/]+\/learn$/.test(pathname);
         const isPublicChapterPreviewApi =
           req.method === "GET" && /^\/api\/certifications\/[^/]+\/chapters$/.test(pathname);
@@ -66,6 +70,7 @@ export default withAuth(
           isPublic ||
           isPublicAsset ||
           isPublicCoursePage ||
+          isPublicTrainingPage ||
           isPublicPreview ||
           isPublicChapterPreviewApi ||
           isPublicPricingPlans

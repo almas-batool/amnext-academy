@@ -9,14 +9,32 @@ import { formatCurrency } from "@/lib/utils";
 import { getCoursePrice } from "@/lib/discounts";
 
 export async function CertsSection() {
-  const certs = await prisma.certification.findMany({
-    where: { status: "PUBLISHED" },
-    take: 6,
-    orderBy: { createdAt: "desc" },
-    include: { _count: { select: { enrollments: true } } },
-  });
+  let pricedCerts: {
+    cert: {
+      id: string;
+      title: string;
+      description: string | null;
+      category: string;
+      difficulty: string;
+      thumbnail: string | null;
+      _count: { enrollments: number };
+    };
+    pricing: Awaited<ReturnType<typeof getCoursePrice>>;
+  }[] = [];
 
-  const pricedCerts = await Promise.all(certs.map(async (cert) => ({ cert, pricing: await getCoursePrice(cert) })));
+  try {
+    const certs = await prisma.certification.findMany({
+      where: { status: "PUBLISHED" },
+      take: 6,
+      orderBy: { createdAt: "desc" },
+      include: { _count: { select: { enrollments: true } } },
+    });
+    pricedCerts = await Promise.all(
+      certs.map(async (cert) => ({ cert, pricing: await getCoursePrice(cert) }))
+    );
+  } catch {
+    pricedCerts = [];
+  }
 
   return (
     <section id="certifications" className="py-24 px-4 bg-muted/30">
@@ -34,6 +52,12 @@ export async function CertsSection() {
             </Link>
           </Button>
         </div>
+
+        {!pricedCerts.length && (
+          <p className="mb-6 text-sm text-muted-foreground">
+            Courses will appear here once the database is connected and seeded.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {pricedCerts.map(({ cert, pricing }) => (
