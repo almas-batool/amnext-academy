@@ -27,8 +27,14 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
     }
   }
 
+  const hasProductMeta = !!(
+    stripeSession?.metadata?.certId ||
+    stripeSession?.metadata?.planId ||
+    stripeSession?.metadata?.trainingId
+  );
+
   const payment = stripeSession?.mode === "payment" &&
-    (stripeSession.metadata?.certId || stripeSession.metadata?.planId) &&
+    hasProductMeta &&
     stripeSession.metadata?.userId === authSession?.user.id
     ? await prisma.payment.findFirst({
         where: {
@@ -36,6 +42,7 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
           gateway: "STRIPE",
           certId: stripeSession.metadata.certId ?? null,
           planId: stripeSession.metadata.planId ?? null,
+          trainingId: stripeSession.metadata.trainingId ?? null,
           userId: authSession.user.id,
         },
       })
@@ -53,20 +60,36 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
         include: { plan: { select: { name: true } } },
       })
     : null;
+  const trainingEnrollment = stripeConfirmed && payment?.trainingId
+    ? await prisma.trainingEnrollment.findUnique({
+        where: {
+          userId_trainingId: { userId: payment.userId, trainingId: payment.trainingId },
+        },
+        include: { training: { select: { title: true, slug: true } } },
+      })
+    : null;
   const course = stripeConfirmed && payment?.certId
     ? await prisma.certification.findUnique({ where: { id: payment.certId }, select: { title: true } })
     : null;
-  const fulfilled = !!enrollment || !!planEnrollment;
+  const fulfilled = !!enrollment || !!planEnrollment || !!trainingEnrollment;
   const pending = !!payment && stripeSession?.mode === "payment" && (!stripeConfirmed || !fulfilled);
   const displaySuccess = stripeConfirmed && fulfilled;
   const continueHref = payment
-    ? payment.certId
-      ? `/certifications/${payment.certId}/learn`
-      : "/dashboard"
+    ? payment.trainingId && trainingEnrollment?.training?.slug
+      ? `/training/${trainingEnrollment.training.slug}`
+      : payment.certId
+        ? `/certifications/${payment.certId}/learn`
+        : "/dashboard"
     : "/courses";
   const paidAmount = stripeSession?.amount_total != null
     ? formatCurrency(stripeSession.amount_total / 100)
     : null;
+
+  const successMessage = payment?.trainingId
+    ? "Your training seat is confirmed."
+    : payment?.planId
+      ? `Your ${planEnrollment?.plan.name ?? "membership"} plan is now active.`
+      : "Your course is now unlocked.";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -75,10 +98,11 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
           <>
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
             <h1 className="mt-5 text-2xl font-bold">Payment Successful</h1>
-            <p className="mt-2 text-muted-foreground">
-              {payment?.planId ? `Your ${planEnrollment?.plan.name ?? "membership"} plan is now active.` : "Your course is now unlocked."}
-            </p>
+            <p className="mt-2 text-muted-foreground">{successMessage}</p>
             {course?.title && <p className="mt-1 text-sm text-muted-foreground">{course.title}</p>}
+            {trainingEnrollment?.training?.title && (
+              <p className="mt-1 text-sm text-muted-foreground">{trainingEnrollment.training.title}</p>
+            )}
             {paidAmount && <p className="mt-4 text-sm font-medium text-foreground">Paid {paidAmount} USD</p>}
           </>
         ) : pending ? (
@@ -87,7 +111,7 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
             <Clock3 className="mx-auto h-12 w-12 text-amber-400" />
             <h1 className="mt-5 text-2xl font-bold">Payment processing</h1>
             <p className="mt-2 text-muted-foreground">
-              Stripe payment confirmation and course enrollment are still processing. Access will appear as soon as fulfillment completes.
+              Stripe payment confirmation and enrollment are still processing. Access will appear as soon as fulfillment completes.
             </p>
           </>
         ) : (
@@ -104,10 +128,15 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
             <Link href="/dashboard"><GraduationCap className="mr-2 h-4 w-4" />My Dashboard</Link>
           </Button>
           <Button asChild variant="outline" className="w-full">
-            <Link href={continueHref}>Continue Learning</Link>
+            <Link href={continueHref}>
+              {payment?.trainingId ? "View training" : "Continue Learning"}
+            </Link>
           </Button>
           <Button asChild variant="ghost" className="w-full">
-            <Link href="/courses"><ArrowLeft className="mr-2 h-4 w-4" />Back to Courses</Link>
+            <Link href={payment?.trainingId ? "/training" : "/courses"}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              {payment?.trainingId ? "Back to Trainings" : "Back to Courses"}
+            </Link>
           </Button>
         </div>
       </div>

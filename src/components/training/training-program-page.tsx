@@ -9,13 +9,23 @@ import { TrainingSkills } from "@/components/training/training-skills";
 import type { TrainingProgram } from "@/config/training-programs";
 import { TRAINING_PROGRAMS } from "@/config/training-programs";
 
-export function TrainingProgramPage({ program }: { program: TrainingProgram }) {
-  const related =
-    program.category === "Forward Deployed Engineer"
-      ? []
-      : TRAINING_PROGRAMS.filter(
-          (item) => item.category === program.category && item.slug !== program.slug
-        );
+type TrainingCheckoutProps = {
+  price?: number;
+  currency?: string;
+  enrolled?: boolean;
+  isLoggedIn?: boolean;
+};
+
+export function TrainingProgramPage({
+  program,
+  checkout,
+}: {
+  program: TrainingProgram;
+  checkout?: TrainingCheckoutProps;
+}) {
+  const related = TRAINING_PROGRAMS.filter(
+    (item) => item.category === program.category && item.slug !== program.slug
+  ).slice(0, 4);
 
   return (
     <div className="min-h-screen bg-background">
@@ -23,11 +33,11 @@ export function TrainingProgramPage({ program }: { program: TrainingProgram }) {
       <main className="px-4 pb-24 pt-28 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl space-y-12">
           <Link
-            href="/courses"
+            href="/training"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft className="h-4 w-4" />
-            Back to courses
+            Back to training
           </Link>
 
           <header className="space-y-4">
@@ -119,7 +129,14 @@ export function TrainingProgramPage({ program }: { program: TrainingProgram }) {
           )}
 
           <section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <TrainingEnrollCta ctaLabel={program.ctaLabel ?? "Enroll"} />
+            <TrainingEnrollCta
+              slug={program.slug}
+              ctaLabel={program.ctaLabel ?? "Enroll"}
+              price={checkout?.price}
+              currency={checkout?.currency}
+              enrolled={checkout?.enrolled}
+              isLoggedIn={checkout?.isLoggedIn}
+            />
           </section>
         </div>
       </main>

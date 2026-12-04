@@ -200,14 +200,22 @@ function LoginContent() {
           </form>
         </CardContent>
 
-        <CardFooter className="justify-center text-sm text-muted-foreground">
-          Don&apos;t have an account?&nbsp;
-          <Link
-            href="/register"
-            className="text-primary hover:underline font-medium"
-          >
-            Sign up free
-          </Link>
+        <CardFooter className="flex flex-col gap-2 text-sm text-muted-foreground">
+          <p className="text-center">
+            Don&apos;t have an account?&nbsp;
+            <Link
+              href="/register"
+              className="text-primary hover:underline font-medium"
+            >
+              Sign up free
+            </Link>
+          </p>
+          <p className="text-center text-xs">
+            Staff?{" "}
+            <Link href="/admin/login" className="text-muted-foreground underline-offset-4 hover:underline">
+              Admin portal login
+            </Link>
+          </p>
         </CardFooter>
       </Card>
     </motion.div>

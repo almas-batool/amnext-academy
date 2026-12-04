@@ -12,8 +12,15 @@ export default withAuth(
     const { pathname } = req.nextUrl;
 
     // ── RBAC ──────────────────────────────────────────────────
-    if (pathname.startsWith("/admin") && token?.role !== "ADMIN") {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
+    if (pathname.startsWith("/admin") && pathname !== "/admin/login") {
+      if (!token) {
+        const login = new URL("/admin/login", req.url);
+        login.searchParams.set("callbackUrl", pathname);
+        return NextResponse.redirect(login);
+      }
+      if (token.role !== "ADMIN") {
+        return NextResponse.redirect(new URL("/dashboard", req.url));
+      }
     }
 
     if (
@@ -45,6 +52,7 @@ export default withAuth(
           "/",
           "/pricing",
           "/login",
+          "/admin/login",
           "/register",
           "/forgot-password",
           "/reset-password",
@@ -57,6 +65,10 @@ export default withAuth(
         const isPublic = publicPaths.some(
           (p) => pathname === p || pathname.startsWith(p + "/")
         );
+        // Let the middleware handler redirect unauthenticated /admin/* to /admin/login
+        if (pathname.startsWith("/admin") && pathname !== "/admin/login" && !token) {
+          return true;
+        }
         const isPublicAsset =
           (req.method === "GET" || req.method === "HEAD") &&
           (pathname === "/amnext-logo.png" || pathname.startsWith("/images/"));

@@ -10,11 +10,12 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
   const userId = session.metadata?.userId;
   const certId = session.metadata?.certId ?? null;
   const planId = session.metadata?.planId ?? null;
+  const trainingId = session.metadata?.trainingId ?? null;
   if (
     session.mode !== "payment" ||
     session.payment_status !== "paid" ||
     !userId ||
-    (!certId && !planId) ||
+    (!certId && !planId && !trainingId) ||
     session.currency !== "usd"
   ) return false;
 
@@ -22,9 +23,46 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     where: { gatewayId: session.id },
   });
   if (!payment) throw new Error("Stripe Checkout payment record is not available yet");
-  if (payment.gateway !== "STRIPE" || payment.userId !== userId || payment.currency !== "USD" ||
-      payment.certId !== certId || payment.planId !== planId ||
-      session.amount_subtotal !== Math.round(Number(payment.amount) * 100)) return false;
+  if (
+    payment.gateway !== "STRIPE" ||
+    payment.userId !== userId ||
+    payment.currency !== "USD" ||
+    payment.certId !== certId ||
+    payment.planId !== planId ||
+    (payment.trainingId ?? null) !== trainingId ||
+    session.amount_subtotal !== Math.round(Number(payment.amount) * 100)
+  ) return false;
+
+  if (trainingId) {
+    const training = await prisma.trainingProgram.findUnique({
+      where: { id: trainingId },
+      select: { price: true },
+    });
+    const metadata = payment.metadata as { listPrice?: number | string } | null;
+    const originalPrice = Number(metadata?.listPrice ?? payment.amount);
+    if (!training || Number(training.price) !== originalPrice) return false;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: "COMPLETED" },
+      });
+      await tx.trainingEnrollment.upsert({
+        where: { userId_trainingId: { userId, trainingId } },
+        create: {
+          userId,
+          trainingId,
+          paidAmount: payment.amount,
+          paymentId: payment.id,
+        },
+        update: {
+          paidAmount: payment.amount,
+          paymentId: payment.id,
+        },
+      });
+    });
+    return true;
+  }
 
   if (planId) {
     const plan = await prisma.membershipPlan.findUnique({ where: { id: planId }, select: { id: true } });

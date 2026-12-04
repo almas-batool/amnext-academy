@@ -23,7 +23,7 @@ export default async function AdminPaymentsPage() {
       include: {
         user: { select: { name: true, email: true } },
         plan: { select: { name: true } },
-        // certId reference only — fetch title separately if needed
+        training: { select: { title: true } },
       },
       orderBy: { createdAt: "desc" },
       take:    50,
@@ -109,7 +109,13 @@ export default async function AdminPaymentsPage() {
                     <p className="text-xs text-muted-foreground">{p.user.email}</p>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {p.plan?.name ? `${p.plan.name} Plan` : p.certId ? certMap.get(p.certId) ?? "—" : "—"}
+                    {p.training?.title
+                      ? `Training: ${p.training.title}`
+                      : p.plan?.name
+                        ? `${p.plan.name} Plan`
+                        : p.certId
+                          ? certMap.get(p.certId) ?? "—"
+                          : "—"}
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant="outline" className="text-[10px]">{p.gateway}</Badge>

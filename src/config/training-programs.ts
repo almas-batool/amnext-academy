@@ -14,6 +14,8 @@ export type TrainingProgram = {
   category: string;
   headline: string;
   quote: string;
+  /** USD list price from amnext.tech shop */
+  price: number;
   imageUrl?: string;
   highlights: string[];
   skills?: TrainingSkillGroup[];
@@ -142,11 +144,13 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Master DevOps With AI Automation (AWS/Azure + Python)",
     quote:
       "Learn to build, scale, and automate cloud infrastructure using AI-driven DevOps practices.",
+    price: 8999,
     imageUrl: "https://amnext.tech/wp-content/uploads/1.jpeg",
     highlights: [
       "Duration: 8 Weeks / 40 Days",
       "Level: Intermediate to Advanced",
       "Certification: Included",
+      "Price: $8,999 USD",
     ],
     modules: [
       {
@@ -238,12 +242,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Site Reliability Engineering (DevOps & Full Stack)",
     quote:
       "Stop just deploying—start scaling with 99.9% reliability. Our SRE course is designed to bridge the gap between development and operations. Learn to build fault-tolerant systems, automate ‘toil,’ and manage global-scale infrastructure using Google’s SRE principles.",
+    price: 8999,
     imageUrl: "https://amnext.tech/wp-content/uploads/2.jpeg",
     highlights: [
       "Duration: 9 months",
       "Focus: High Availability & Zero Downtime",
       "Tools: Prometheus, Grafana, K8s, Chaos Mesh",
       "Outcome: Industry-Recognized SRE Training",
+      "Price: $8,999 USD",
     ],
     modules: [
       {
@@ -279,12 +285,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Scripting Expert: Python & Shell",
     quote:
       "Stop repeating manual tasks. Learn to write powerful scripts that manage servers, automate cloud workflows, and handle data like a pro. From basic commands to advanced AI-driven scripting, become the automation engine of your team.",
+    price: 1999,
     imageUrl: "https://amnext.tech/wp-content/uploads/3.jpeg",
     highlights: [
       "Duration: 6 Weeks (30 Days Mastery)",
       "Focus: Linux Shell & Python 3.x Integration",
       "AI Edge: Auto-generate scripts using AI",
       "Projects: 15+ Real-world Automation Scripts",
+      "Price: $1,999 USD",
     ],
     modules: [
       {
@@ -356,12 +364,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Scripting Expert: Python & PowerShell",
     quote:
       "The ultimate automation duo. Master Python for cross-platform efficiency and PowerShell for deep Windows & Azure integration. Learn to automate everything from Active Directory and Cloud resources to complex data processing pipelines using AI-enhanced coding techniques.",
+    price: 1999,
     imageUrl: "https://amnext.tech/wp-content/uploads/4.jpeg",
     highlights: [
       "Focus: Windows, Azure & Cross-Platform Automation",
       "Duration: 6 Weeks (30 Days Mastery)",
       "Tech: Python 3.x + PowerShell Core 7",
       "Skill: Secure Scripting & Identity Management",
+      "Price: $1,999 USD",
     ],
     modules: [
       {
@@ -433,12 +443,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Scripting Expert: The Ultimate Trilogy (Python, PowerShell & Shell)",
     quote:
       "Become an unstoppable Automation Architect. This elite course combines the cross-platform power of Python, the deep Windows integration of PowerShell, and the lightning-fast Linux efficiency of Bash/Shell. Learn to automate any environment—on-prem or cloud—using AI-driven techniques.",
+    price: 2999,
     imageUrl: "https://amnext.tech/wp-content/uploads/5.jpeg",
     highlights: [
       "Trilogy: 3 Engines (Python + PowerShell + Bash)",
       "Duration: 10 Weeks (50 Days Deep Dive)",
       "Scope: Windows, Linux, AWS, Azure & GCP",
       "Projects: 25+ Advanced Automation Workflows",
+      "Price: $2,999 USD",
     ],
     modules: [
       {
@@ -492,12 +504,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "CISA + CISM: Dual Training Masterclass (1-on-1)",
     quote:
       "Master the gold standards of IT Audit and Security. This personalized mentorship program is designed for professionals aiming to lead IT Governance, Risk Management, and Compliance (GRC) teams. Learn from experts and clear your ISACA exams with a structured, 6-month roadmap tailored to your pace.",
+    price: 4999,
     highlights: [
       "Target Audience: IT Auditors, Security Managers, Risk Officers.",
       "Format: 1-on-1 Dedicated Sessions (Online/Live).",
       "Resources: ISACA QAE Database Access & Detailed Study Guides.",
       "Outcome: Readiness for CISA & CISM Official Exams.",
       "Bonus: Real-world GRC Frameworks (NIST, ISO 27001) Training.",
+      "Price: $4,999 USD",
     ],
     modules: [
       {
@@ -544,12 +558,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "CISA + CISM: Enterprise Group Batch (Exam Fees Included)",
     quote:
       "Accelerate your career with our most popular training track. Join a collaborative group of professionals and get end-to-end support, from intensive coaching to exam registration. This bundle is a complete package—covering both CISA and CISM training along with your official ISACA exam fees, saving you the hassle of multiple transactions.",
+    price: 5999,
     highlights: [
       "Batch Type: Interactive Group Sessions (Maximum 10-15 Peers)",
       "All-Inclusive: Official ISACA Exam Fees Included",
       "Exam Support: Step-by-step guidance for Exam Scheduling",
       "Resource Kit: Group-specific Mock Drills & QAE Discussions",
       "Networking: Lifetime access to our Alumni Security Community",
+      "Price: $5,999 USD",
     ],
     modules: [
       {
@@ -596,12 +612,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "CISA + CISM: Professional Group Batch (Training Only)",
     quote:
       "Focused on professionals who prefer to manage their own exam scheduling but want expert-led coaching. Join our collaborative group sessions to master the ISACA curriculum through peer learning, real-world case studies, and intensive doubt-clearing sessions.",
+    price: 5499,
     highlights: [
       "Cost-Effective: Premium training at an affordable group rate",
       "Peer Learning: Weekly interactive sessions with industry peers",
       "Flexible Exams: Book your ISACA exam whenever you feel ready",
       "Quality Content: Access to curated study notes and mind maps",
       "Exam Strategy: Specialized workshops on how to crack ISACA questions",
+      "Price: $5,499 USD",
     ],
     modules: [
       {
@@ -649,12 +667,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "6-Month One-to-One Expert Track: Project & Service Management",
     quote:
       "Become a versatile Project Leader with our 6-month elite mentorship program. We bridge the gap between traditional and modern management by combining PMP, PSM, SAFe, and ITIL 4 into one comprehensive roadmap. This track is designed for aspiring PMO leads and Senior Managers who want to master delivery excellence across any industry.",
+    price: 5999,
     highlights: [
       "4-in-1 Certification Prep: PMP, PSM, SAFe, and ITIL 4",
       "Personalized Mentorship: Custom pace with dedicated weekly 1-on-1 calls",
       "Real-world Case Studies: Learn to handle complex multi-million dollar projects",
       "Exam Readiness: Access to premium simulators and mock exam banks",
       "Career Transformation: Resume review and interview prep for leadership roles",
+      "Price: $5,999 USD",
     ],
     modules: [
       {
@@ -701,12 +721,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "3-Month Fast-Track: Global Management Mastery (5-in-1)",
     quote:
       "Don’t have 8 months? Get certified in weeks! Our 90-day Fast-Track program is designed for experienced professionals who need to stack their credentials quickly. This intensive batch covers PMP, PSM, SAFe, POPM, and ITIL 4 using our proprietary “Exam-First” methodology. High-impact sessions, zero fluff, and 100% focus on clearing the exams.",
+    price: 3999,
     highlights: [
       "Rapid Certification: 5 Global Certifications in just 90 days",
       "Exam-Centric Coaching: Focused on QAE databases and passing patterns",
       "POPM Added: Exclusive Product Owner/Product Manager (POPM) module",
       "Weekend/Evening Batches: Designed for busy working professionals",
       "Cheat Sheets: Quick revision mind-maps for all 5 frameworks",
+      "Price: $3,999 USD",
     ],
     modules: [
       {
@@ -739,12 +761,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Master AI + ML + GenAI: 4-Month Professional Track",
     quote:
       "Go from a beginner to a certified AI Professional. This 4-month comprehensive journey covers the entire spectrum of Modern AI—from classical Machine Learning to the cutting-edge world of Generative AI. Designed for career switchers and tech enthusiasts, this track ensures you have the hands-on experience and deep conceptual knowledge to build real-world intelligent systems.",
+    price: 2999,
     highlights: [
       "Holistic Curriculum: Covers AI, ML, Deep Learning & GenAI",
       "Real-World Projects: 8+ Industry-level projects and 1 Capstone",
       "Advanced Tech: Python, Scikit-learn, PyTorch & OpenAI",
       "Career Ready: Mock interviews and LinkedIn profile optimization",
       "Mentorship: Weekly doubt clearing and architecture reviews",
+      "Price: $2,999 USD",
     ],
     modules: [
       {
@@ -788,12 +812,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Advanced AI Specialist: 1-Month Intensive Boot Camp",
     quote:
       "Master the AI revolution in just 30 days. This high-intensity program is designed for tech professionals who want to pivot into Artificial Intelligence, Machine Learning, and Generative AI. From building custom LLM agents to deploying computer vision models, we cover the full spectrum of modern AI with hands-on projects and 1-on-1 mentorship.",
+    price: 7999,
     highlights: [
       "Project-Based Learning: Build 4+ real-world AI applications",
       "GenAI Focus: Prompt Engineering, RAG, and LLM Fine-tuning",
       "Tech Stack: Python, TensorFlow, PyTorch, and OpenAI API",
       "Certification: Industry-recognized Advanced AI Specialist Certificate",
       "Placement Support: Resume optimization for AI/ML roles",
+      "Price: $7,999 USD",
     ],
     modules: [
       {
@@ -837,12 +863,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Machine Learning Specialist: 1-Month Intensive Boot Camp",
     quote:
       "Master the core of Data Science in 30 days. This intensive program is designed to turn you into a Machine Learning specialist, focusing on the mathematical foundations and real-world deployment of predictive models. From data preprocessing to advanced ensemble techniques, you will learn to build and optimize models that drive business decisions.",
+    price: 7999,
     highlights: [
       "Core Algorithms: Regression, Classification, and Clustering",
       "Advanced Ensemble: Random Forest, XGBoost, and LightGBM",
       "Data Engineering: Feature Engineering and Pipeline Optimization",
       "Real-World Impact: 4+ End-to-end ML projects with deployment",
       "Industry Tools: Scikit-learn, Scipy, and Deployment with Flask/FastAPI",
+      "Price: $7,999 USD",
     ],
     modules: [
       {
@@ -886,12 +914,14 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Generative AI & Advanced Prompting: 1-Month Mastery",
     quote:
       "Don’t just use AI—master it. This 30-day intensive program takes you from a basic user to a Generative AI Expert. Learn to build AI-driven workflows, master complex prompt engineering techniques, and integrate LLMs into real-world business solutions. Whether you are a developer, marketer, or business owner, this track will redefine your productivity.",
+    price: 2999,
     highlights: [
       "Prompt Engineering: Master Zero-shot, Few-shot, and Chain-of-Thought",
       "Tool Mastery: Deep dive into ChatGPT, Claude, Midjourney, and Gemini",
       "RAG Frameworks: Build your own AI \"Knowledge Base\" using LangChain",
       "AI Automation: Connect AI with Zapier and Make.com for hands-free tasks",
       "Custom GPTs: Create and deploy your own specialized AI agents",
+      "Price: $2,999 USD",
     ],
     modules: [
       {
@@ -935,11 +965,12 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Master Forward Deployed Engineering — One-to-One(9-Month)",
     quote:
       "Forward Deployed Engineer is a project-driven course for developers who want to own AI delivery end to end — from a client's brief to a system running in production. Learners build FastAPI services on Postgres, Redis, and Celery, create stateful agents with LangGraph, move onto Google's ADK and Vertex AI Gemini, compare five agent frameworks, and deploy a client-style capstone across Compute Engine, Cloud Run, App Engine, and Vertex AI Agent Engine. Every session runs with an instructor and a lab coordinator, with three lab lanes for mixed-experience cohorts.",
+    price: 8999,
     highlights: [
       "Duration: 9 Months · 4 Modules · 24 Sessions · ~48 contact hours",
       "Level: Mixed levels · Weekend Bootcamp style",
       "Format: 1-on-1 Dedicated Sessions (Online/Live)",
-      "Price: $4,999 USD",
+      "Price: $8,999 USD",
       "Prerequisites: Any programming language, terminal, and basic git (Week-0 Python pre-work available)",
       "Outcome: Brief → production portfolio with demos, ADRs & runbooks",
     ],
@@ -954,11 +985,12 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
     headline: "Master Forward Deployed Engineering — Batch(9-Month)",
     quote:
       "Forward Deployed Engineer is a weekend, project-driven course for developers who want to own AI delivery end to end — from a client's brief to a system running in production. Learners build FastAPI services on Postgres, Redis, and Celery, create stateful agents with LangGraph, move onto Google's ADK and Vertex AI Gemini, compare five agent frameworks, and deploy a client-style capstone across Compute Engine, Cloud Run, App Engine, and Vertex AI Agent Engine. Every session runs with an instructor and a lab coordinator, with three lab lanes for mixed-experience cohorts.",
+    price: 4999,
     highlights: [
       "Duration: 9 Months · 4 Modules · 24 Sessions · ~48 contact hours",
       "Level: Mixed levels · Weekend Bootcamp · Sat + Sun · 2 hrs",
       "Format: Group Batch (Live cohort + lab coordinator)",
-      "Price: $2,799 USD",
+      "Price: $4,999 USD",
       "Prerequisites: Any programming language, terminal, and basic git (Week-0 Python pre-work available)",
       "Outcome: Shared capstone demos from production URLs",
     ],

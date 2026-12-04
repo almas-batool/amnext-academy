@@ -24,6 +24,7 @@ import {
   BarChart3,
   CheckSquare,
   PlusCircle,
+  ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -33,6 +34,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 const NAV_STUDENT = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/certifications", label: "Certifications", icon: GraduationCap },
+  { href: "/training", label: "Trainings", icon: BookOpen },
   { href: "/pricing", label: "Plans & Pricing", icon: Award },
   { href: "/coding", label: "Coding Practice", icon: Code2 },
   { href: "/ai-tutor", label: "AI Tutor", icon: Bot },
@@ -58,6 +60,12 @@ const NAV_ADMIN = [
     href: "/admin/certifications",
     label: "Certifications",
     icon: GraduationCap,
+  },
+  { href: "/admin/trainings", label: "Trainings", icon: BookOpen },
+  {
+    href: "/admin/training-enrollments",
+    label: "Training enrollments",
+    icon: ClipboardCheck,
   },
   { href: "/dashboard", label: "My Dashboard", icon: Settings },
 ];

@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       payment.userId === auth.user.id &&
       payment.certId === (checkout.metadata?.certId ?? null) &&
       payment.planId === (checkout.metadata?.planId ?? null) &&
+      (payment.trainingId ?? null) === (checkout.metadata?.trainingId ?? null) &&
       payment.currency === "USD" &&
       checkout.currency === "usd" &&
       checkout.payment_status === "paid" &&
@@ -39,6 +40,12 @@ export async function GET(req: NextRequest) {
       if (payment.certId) unlocked = await hasFullCourseAccess(auth.user.id, payment.certId);
       if (payment.planId) unlocked = !!(await prisma.planEnrollment.findFirst({
         where: { userId: auth.user.id, planId: payment.planId, paymentId: payment.id, active: true },
+        select: { id: true },
+      }));
+      if (payment.trainingId) unlocked = !!(await prisma.trainingEnrollment.findUnique({
+        where: {
+          userId_trainingId: { userId: auth.user.id, trainingId: payment.trainingId },
+        },
         select: { id: true },
       }));
     }
