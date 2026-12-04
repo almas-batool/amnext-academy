@@ -24,7 +24,7 @@ export default async function DashboardPage() {
   const session = await getAuthSession();
   if (!session) redirect("/login");
 
-  const [profile, enrollments, recentSubmissions, recentActivity] =
+  const [profile, enrollments, trainingEnrollments, featuredTrainings, recentSubmissions, recentActivity] =
     await Promise.all([
       prisma.profile.findUnique({ where: { userId: session.user.id } }),
       prisma.enrollment.findMany({
@@ -32,6 +32,30 @@ export default async function DashboardPage() {
         include: { cert: { select: { id: true, title: true, thumbnail: true, totalChapters: true } } },
         orderBy: { enrolledAt: "desc" },
         take:    4,
+      }),
+      prisma.trainingEnrollment.findMany({
+        where: { userId: session.user.id },
+        include: {
+          training: {
+            select: { id: true, title: true, slug: true, category: true, price: true, currency: true },
+          },
+        },
+        orderBy: { enrolledAt: "desc" },
+        take: 4,
+      }),
+      prisma.trainingProgram.findMany({
+        where: { status: "PUBLISHED" },
+        orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+        take: 4,
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          category: true,
+          price: true,
+          currency: true,
+          format: true,
+        },
       }),
       prisma.submission.findMany({
         where:   { userId: session.user.id, status: "ACCEPTED" },
@@ -157,6 +181,73 @@ export default async function DashboardPage() {
                   </Card>
                 </Link>
               ))}
+            </div>
+          )}
+
+          {/* Trainings — same style as certifications, up to 4 */}
+          <div className="flex items-center justify-between pt-2">
+            <h2 className="text-xl font-semibold">
+              {trainingEnrollments.length > 0 ? "My Trainings" : "Trainings"}
+            </h2>
+            <Button asChild variant="ghost" size="sm" className="gap-1">
+              <Link href="/trainings">
+                View all <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+          {trainingEnrollments.length > 0 ? (
+            <div className="space-y-3">
+              {trainingEnrollments.map((row) => (
+                <Link key={row.id} href={`/trainings/${row.training.slug}`}>
+                  <Card className="cursor-pointer transition-colors hover:border-primary/40">
+                    <CardContent className="flex items-center gap-4 py-4">
+                      <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-violet-500/20 to-indigo-500/20">
+                        <BookOpen className="h-5 w-5 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{row.training.title}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {row.training.category} · Paid{" "}
+                          {formatCurrency(Number(row.paidAmount), row.training.currency || "USD")}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {featuredTrainings.map((training) => (
+                <Link key={training.id} href={`/trainings/${training.slug}`}>
+                  <Card className="h-full cursor-pointer transition-colors hover:border-primary/40">
+                    <CardContent className="space-y-2 py-4">
+                      <Badge variant="secondary" className="text-[10px]">
+                        {training.category}
+                      </Badge>
+                      <p className="line-clamp-2 text-sm font-medium leading-snug">
+                        {training.title}
+                      </p>
+                      <p className="text-sm font-semibold">
+                        {Number(training.price) === 0
+                          ? "Free"
+                          : formatCurrency(Number(training.price), training.currency || "USD")}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))}
+              {featuredTrainings.length === 0 ? (
+                <Card className="sm:col-span-2">
+                  <CardContent className="space-y-4 py-10 text-center">
+                    <BookOpen className="mx-auto h-10 w-10 text-muted-foreground" />
+                    <p className="text-muted-foreground">No trainings yet</p>
+                    <Button asChild variant="gradient" size="sm">
+                      <Link href="/trainings">Browse Trainings</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : null}
             </div>
           )}
         </div>

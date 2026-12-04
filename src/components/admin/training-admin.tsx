@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { PaymentLinkCopy } from "@/components/training/payment-link-copy";
 
 type TrainingRow = {
   id: string;
@@ -263,6 +264,9 @@ export function TrainingAdmin() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">Slug: {row.slug}</p>
+              {row.price > 0 ? (
+                <PaymentLinkCopy slug={row.slug} defaultAmount={row.price} />
+              ) : null}
             </form>
           </details>
         ))}

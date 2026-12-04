@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { resolveTrainingSlug } from "@/config/training-programs";
 import { getAuthSession } from "@/lib/auth";
+import {
+  parseTrainingChargeAmount,
+  roundUsd,
+  trainingBalance,
+} from "@/lib/payments/training-amount";
 import { prisma } from "@/lib/prisma";
+import { getPublishedTrainingBySlug } from "@/lib/trainings";
 
 export async function POST(req: NextRequest) {
   try {
@@ -11,7 +18,8 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const slug = typeof body.slug === "string" ? body.slug.trim() : "";
+    const slug =
+      typeof body.slug === "string" ? resolveTrainingSlug(body.slug) : "";
     const trainingIdInput = typeof body.trainingId === "string" ? body.trainingId.trim() : "";
     if (!slug && !trainingIdInput) {
       return NextResponse.json({ error: "Training is required" }, { status: 400 });
@@ -19,29 +27,48 @@ export async function POST(req: NextRequest) {
 
     const training = trainingIdInput
       ? await prisma.trainingProgram.findUnique({ where: { id: trainingIdInput } })
-      : await prisma.trainingProgram.findUnique({ where: { slug } });
+      : await getPublishedTrainingBySlug(slug);
 
     if (!training || training.status !== "PUBLISHED") {
       return NextResponse.json({ error: "Training not available" }, { status: 404 });
+    }
+
+    const listPrice = roundUsd(Number(training.price));
+    if (!Number.isFinite(listPrice) || listPrice < 0) {
+      return NextResponse.json({ error: "This training has an invalid price." }, { status: 400 });
     }
 
     const existing = await prisma.trainingEnrollment.findUnique({
       where: {
         userId_trainingId: { userId: session.user.id, trainingId: training.id },
       },
-      select: { id: true },
+      select: { id: true, paidAmount: true },
     });
-    if (existing) {
-      return NextResponse.json({ error: "Already enrolled" }, { status: 400 });
-    }
 
-    const price = Number(training.price);
-    if (!Number.isFinite(price) || price < 0) {
-      return NextResponse.json({ error: "This training has an invalid price." }, { status: 400 });
+    const paidSoFar = existing ? Number(existing.paidAmount) : 0;
+    const balance = trainingBalance(listPrice, paidSoFar);
+
+    if (balance.status === "PAID" || balance.status === "FREE") {
+      if (existing || listPrice === 0) {
+        if (!existing && listPrice === 0) {
+          await prisma.trainingEnrollment.create({
+            data: {
+              userId: session.user.id,
+              trainingId: training.id,
+              paidAmount: 0,
+            },
+          });
+          return NextResponse.json({ data: { unlocked: true, slug: training.slug } });
+        }
+        return NextResponse.json(
+          { error: listPrice === 0 ? "Already enrolled" : "This training is already fully paid." },
+          { status: 400 },
+        );
+      }
     }
 
     // Free training — enroll immediately (no Stripe).
-    if (price === 0) {
+    if (listPrice === 0) {
       await prisma.trainingEnrollment.create({
         data: {
           userId: session.user.id,
@@ -50,6 +77,21 @@ export async function POST(req: NextRequest) {
         },
       });
       return NextResponse.json({ data: { unlocked: true, slug: training.slug } });
+    }
+
+    const customAmount = parseTrainingChargeAmount(body.amount ?? body.actual);
+    const chargeAmount = roundUsd(customAmount ?? balance.remaining);
+
+    if (chargeAmount <= 0) {
+      return NextResponse.json({ error: "Nothing left to pay for this training." }, { status: 400 });
+    }
+    if (chargeAmount > balance.remaining + 0.001) {
+      return NextResponse.json(
+        {
+          error: `Charge exceeds remaining balance of $${balance.remaining.toFixed(2)}.`,
+        },
+        { status: 400 },
+      );
     }
 
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -63,8 +105,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const amount = Math.round(price * 100);
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
+    const amountCents = Math.round(chargeAmount * 100);
+    if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
       return NextResponse.json({ error: "This training has an invalid price." }, { status: 400 });
     }
 
@@ -89,6 +131,13 @@ export async function POST(req: NextRequest) {
       maxNetworkRetries: 2,
     });
 
+    const isPartial = chargeAmount + 0.001 < balance.remaining || paidSoFar > 0;
+    const productName = isPartial
+      ? `${training.title} (payment toward tuition)`
+      : training.title;
+
+    const cancelUrl = `${baseUrl.origin}/course-payment/?course=${encodeURIComponent(training.slug)}&actual=${listPrice}`;
+
     const sessionCheckout = await stripe.checkout.sessions.create({
       mode: "payment",
       managed_payments: { enabled: true },
@@ -97,9 +146,9 @@ export async function POST(req: NextRequest) {
           quantity: 1,
           price_data: {
             currency: "usd",
-            unit_amount: amount,
+            unit_amount: amountCents,
             product_data: {
-              name: training.title,
+              name: productName,
               description: training.headline || undefined,
               tax_code: "txcd_10000000",
             },
@@ -107,10 +156,13 @@ export async function POST(req: NextRequest) {
         },
       ],
       success_url: `${baseUrl.origin}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${baseUrl.origin}/training/${training.slug}`,
+      cancel_url: cancelUrl,
       metadata: {
         userId: session.user.id,
         trainingId: training.id,
+        listPrice: String(listPrice),
+        chargeAmount: String(chargeAmount),
+        partial: isPartial ? "1" : "0",
       },
     });
 
@@ -120,10 +172,17 @@ export async function POST(req: NextRequest) {
         trainingId: training.id,
         gateway: "STRIPE",
         gatewayId: sessionCheckout.id,
-        amount: training.price,
+        amount: chargeAmount,
         currency: "USD",
         status: "PENDING",
-        metadata: { listPrice: price, slug: training.slug },
+        metadata: {
+          listPrice,
+          chargeAmount,
+          paidSoFar,
+          remainingBefore: balance.remaining,
+          slug: training.slug,
+          partial: isPartial,
+        },
       },
     });
 

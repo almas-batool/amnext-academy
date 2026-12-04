@@ -38,25 +38,49 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
       where: { id: trainingId },
       select: { price: true },
     });
-    const metadata = payment.metadata as { listPrice?: number | string } | null;
-    const originalPrice = Number(metadata?.listPrice ?? payment.amount);
-    if (!training || Number(training.price) !== originalPrice) return false;
+    const metadata = payment.metadata as {
+      listPrice?: number | string;
+      chargeAmount?: number | string;
+    } | null;
+    const listPrice = Number(metadata?.listPrice ?? training?.price);
+    const chargeAmount = Number(payment.amount);
+    if (
+      !training ||
+      !Number.isFinite(listPrice) ||
+      Number(training.price) !== listPrice ||
+      !Number.isFinite(chargeAmount) ||
+      chargeAmount <= 0
+    ) {
+      return false;
+    }
 
     await prisma.$transaction(async (tx) => {
       await tx.payment.update({
         where: { id: payment.id },
         data: { status: "COMPLETED" },
       });
+
+      const existing = await tx.trainingEnrollment.findUnique({
+        where: { userId_trainingId: { userId, trainingId } },
+        select: { paidAmount: true },
+      });
+      const paidSoFar = existing ? Number(existing.paidAmount) : 0;
+      // Cap at list price so concurrent installment links cannot over-credit.
+      const nextPaid = Math.min(
+        listPrice,
+        Math.round((paidSoFar + chargeAmount) * 100) / 100,
+      );
+
       await tx.trainingEnrollment.upsert({
         where: { userId_trainingId: { userId, trainingId } },
         create: {
           userId,
           trainingId,
-          paidAmount: payment.amount,
+          paidAmount: nextPaid,
           paymentId: payment.id,
         },
         update: {
-          paidAmount: payment.amount,
+          paidAmount: nextPaid,
           paymentId: payment.id,
         },
       });

@@ -1000,8 +1000,35 @@ export const TRAINING_PROGRAMS: TrainingProgram[] = [
   },
 ];
 
+/** Common amnext.tech / email-link aliases → canonical academy slugs */
+const TRAINING_SLUG_ALIASES: Record<string, string> = {
+  "forward-deployed-engineer-one-to-one-9-month":
+    "forward-deployed-engineer-9-month-one-to-one",
+  "forward-deployed-engineer-one-to-one-9-months":
+    "forward-deployed-engineer-9-month-one-to-one",
+  "forward-deployed-engineer-batch-9-month":
+    "forward-deployed-engineer-9-month-batch",
+  "forward-deployed-engineer-batch-9-months":
+    "forward-deployed-engineer-9-month-batch",
+};
+
+export function normalizeTrainingSlug(slug: string) {
+  return slug.trim().toLowerCase().replace(/_/g, "-");
+}
+
+export function resolveTrainingSlug(slug: string) {
+  const normalized = normalizeTrainingSlug(slug);
+  return TRAINING_SLUG_ALIASES[normalized] ?? normalized;
+}
+
 export function getTrainingProgram(slug: string) {
-  return TRAINING_PROGRAMS.find((program) => program.slug === slug);
+  const resolved = resolveTrainingSlug(slug);
+  return (
+    TRAINING_PROGRAMS.find((program) => program.slug === resolved) ??
+    TRAINING_PROGRAMS.find(
+      (program) => normalizeTrainingSlug(program.slug) === resolved,
+    )
+  );
 }
 
 export function getTrainingProgramSlugs() {

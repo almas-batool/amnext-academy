@@ -34,7 +34,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 const NAV_STUDENT = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/certifications", label: "Certifications", icon: GraduationCap },
-  { href: "/training", label: "Trainings", icon: BookOpen },
+  { href: "/trainings", label: "Trainings", icon: BookOpen },
   { href: "/pricing", label: "Plans & Pricing", icon: Award },
   { href: "/coding", label: "Coding Practice", icon: Code2 },
   { href: "/ai-tutor", label: "AI Tutor", icon: Bot },

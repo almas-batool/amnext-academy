@@ -68,6 +68,8 @@ type EnrollmentRow = {
   id: string;
   enrolledAt: string;
   paidAmount: number;
+  remaining: number;
+  balanceStatus: "FREE" | "PAID" | "PARTIAL" | "UNPAID";
   user: UserInfo;
   training: TrainingInfo;
   payment: PaymentInfo | null;
@@ -90,13 +92,20 @@ const statusBadge: Record<
   { variant: "success" | "warning" | "destructive" | "secondary"; icon: typeof CheckCircle2 }
 > = {
   COMPLETED: { variant: "success", icon: CheckCircle2 },
+  PAID: { variant: "success", icon: CheckCircle2 },
+  PARTIAL: { variant: "warning", icon: Clock },
+  UNPAID: { variant: "warning", icon: Clock },
   PENDING: { variant: "warning", icon: Clock },
   FAILED: { variant: "destructive", icon: XCircle },
   REFUNDED: { variant: "secondary", icon: RotateCcw },
   FREE: { variant: "secondary", icon: CheckCircle2 },
+  NO_PAYMENT: { variant: "secondary", icon: Clock },
 };
 
 function paymentLabel(enrollment: EnrollmentRow) {
+  if (enrollment.balanceStatus === "PARTIAL") return "PARTIAL";
+  if (enrollment.balanceStatus === "PAID") return "PAID";
+  if (enrollment.balanceStatus === "FREE") return "FREE";
   if (!enrollment.payment) {
     return Number(enrollment.paidAmount) === 0 ? "FREE" : "NO_PAYMENT";
   }
@@ -182,14 +191,15 @@ export function TrainingEnrollmentsAdmin() {
   }, [search, status]);
 
   const stats = useMemo(() => {
-    const completed = enrollments.filter((e) => paymentLabel(e) === "COMPLETED").length;
+    const completed = enrollments.filter((e) => {
+      const label = paymentLabel(e);
+      return label === "PAID" || label === "COMPLETED";
+    }).length;
+    const partial = enrollments.filter((e) => paymentLabel(e) === "PARTIAL").length;
     const free = enrollments.filter((e) => paymentLabel(e) === "FREE").length;
-    const revenue = enrollments.reduce((sum, e) => {
-      if (e.payment?.status === "COMPLETED") return sum + Number(e.payment.amount);
-      if (!e.payment && Number(e.paidAmount) > 0) return sum + Number(e.paidAmount);
-      return sum;
-    }, 0);
-    return { completed, free, revenue, total: enrollments.length };
+    const revenue = enrollments.reduce((sum, e) => sum + Number(e.paidAmount || 0), 0);
+    const outstanding = enrollments.reduce((sum, e) => sum + Number(e.remaining || 0), 0);
+    return { completed, partial, free, revenue, outstanding, total: enrollments.length };
   }, [enrollments]);
 
   return (
@@ -201,7 +211,7 @@ export function TrainingEnrollmentsAdmin() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardContent className="pt-5">
             <p className="text-2xl font-bold">{stats.total}</p>
@@ -211,13 +221,13 @@ export function TrainingEnrollmentsAdmin() {
         <Card>
           <CardContent className="pt-5">
             <p className="text-2xl font-bold text-emerald-500">{stats.completed}</p>
-            <p className="text-xs text-muted-foreground">Paid enrollments</p>
+            <p className="text-xs text-muted-foreground">Fully paid</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-5">
-            <p className="text-2xl font-bold">{stats.free}</p>
-            <p className="text-xs text-muted-foreground">Free enrollments</p>
+            <p className="text-2xl font-bold text-amber-500">{stats.partial}</p>
+            <p className="text-xs text-muted-foreground">Partial (balance due)</p>
           </CardContent>
         </Card>
         <Card>
@@ -225,7 +235,15 @@ export function TrainingEnrollmentsAdmin() {
             <p className="text-2xl font-bold text-emerald-500">
               {formatCurrency(stats.revenue)}
             </p>
-            <p className="text-xs text-muted-foreground">Training revenue</p>
+            <p className="text-xs text-muted-foreground">Collected</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-5">
+            <p className="text-2xl font-bold text-amber-500">
+              {formatCurrency(stats.outstanding)}
+            </p>
+            <p className="text-xs text-muted-foreground">Outstanding balance</p>
           </CardContent>
         </Card>
       </div>
@@ -246,7 +264,9 @@ export function TrainingEnrollmentsAdmin() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="COMPLETED">Completed</SelectItem>
+            <SelectItem value="PAID">Fully paid</SelectItem>
+            <SelectItem value="PARTIAL">Partial / balance due</SelectItem>
+            <SelectItem value="COMPLETED">Completed (legacy)</SelectItem>
             <SelectItem value="PENDING">Pending</SelectItem>
             <SelectItem value="FAILED">Failed</SelectItem>
             <SelectItem value="REFUNDED">Refunded</SelectItem>
@@ -264,8 +284,8 @@ export function TrainingEnrollmentsAdmin() {
               <tr className="border-b border-border bg-muted/50">
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">Student</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">Training</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Paid</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Payment</th>
+                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Paid / Due</th>
+                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">Enrolled</th>
                 <th className="px-4 py-3 text-left font-medium text-muted-foreground">Details</th>
               </tr>
@@ -309,20 +329,36 @@ export function TrainingEnrollmentsAdmin() {
                             View page
                           </Link>
                         </td>
-                        <td className="px-4 py-3 font-medium">
-                          {formatCurrency(
-                            Number(row.payment?.amount ?? row.paidAmount),
-                            row.payment?.currency || row.training.currency || "USD",
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-emerald-600 dark:text-emerald-400">
+                            Paid{" "}
+                            {formatCurrency(
+                              Number(row.paidAmount),
+                              row.training.currency || "USD",
+                            )}
+                          </p>
+                          {Number(row.remaining) > 0 ? (
+                            <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                              Pending{" "}
+                              {formatCurrency(
+                                Number(row.remaining),
+                                row.training.currency || "USD",
+                              )}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              of {formatCurrency(Number(row.training.price), row.training.currency || "USD")}
+                            </p>
                           )}
                         </td>
                         <td className="px-4 py-3">
                           <Badge variant={cfg.variant} className="gap-1 text-[10px]">
                             <Icon className="h-3 w-3" />
-                            {label}
+                            {label === "PARTIAL" ? "PARTIAL · BALANCE DUE" : label}
                           </Badge>
                           {row.payment ? (
                             <p className="mt-1 text-[11px] text-muted-foreground">
-                              {row.payment.gateway} · {row.payment.gatewayId.slice(0, 18)}…
+                              Last: {row.payment.gateway} · {row.payment.gatewayId.slice(0, 18)}…
                             </p>
                           ) : null}
                         </td>
@@ -352,16 +388,28 @@ export function TrainingEnrollmentsAdmin() {
                                     <dd>{label}</dd>
                                   </div>
                                   <div>
-                                    <dt className="text-xs text-muted-foreground">Amount recorded</dt>
-                                    <dd>
-                                      {formatCurrency(
-                                        Number(row.payment?.amount ?? row.paidAmount),
-                                      )}
+                                    <dt className="text-xs text-muted-foreground">Initial / total paid</dt>
+                                    <dd className="font-medium text-emerald-600 dark:text-emerald-400">
+                                      {formatCurrency(Number(row.paidAmount))}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs text-muted-foreground">Remaining pending</dt>
+                                    <dd className="font-medium text-amber-600 dark:text-amber-400">
+                                      {formatCurrency(Number(row.remaining || 0))}
                                     </dd>
                                   </div>
                                   <div>
                                     <dt className="text-xs text-muted-foreground">List price</dt>
                                     <dd>{formatCurrency(Number(row.training.price))}</dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-xs text-muted-foreground">Last charge</dt>
+                                    <dd>
+                                      {row.payment
+                                        ? formatCurrency(Number(row.payment.amount))
+                                        : "—"}
+                                    </dd>
                                   </div>
                                   <div>
                                     <dt className="text-xs text-muted-foreground">Gateway</dt>

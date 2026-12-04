@@ -5,6 +5,7 @@ import type {
   TrainingProgram as TrainingProgramView,
   TrainingSkillGroup,
 } from "@/config/training-programs";
+import { resolveTrainingSlug } from "@/config/training-programs";
 
 export type TrainingRecord = {
   id: string;
@@ -77,9 +78,21 @@ export async function listPublishedTrainings() {
 }
 
 export async function getPublishedTrainingBySlug(slug: string) {
-  return prisma.trainingProgram.findFirst({
-    where: { slug, status: TrainingStatus.PUBLISHED },
+  const resolved = resolveTrainingSlug(slug);
+  const exact = await prisma.trainingProgram.findFirst({
+    where: { slug: resolved, status: TrainingStatus.PUBLISHED },
   });
+  if (exact) return exact;
+
+  // Case-insensitive / legacy slug fallback for payment links from email.
+  const published = await prisma.trainingProgram.findMany({
+    where: { status: TrainingStatus.PUBLISHED },
+  });
+  return (
+    published.find((row) => row.slug.toLowerCase() === resolved) ??
+    published.find((row) => row.slug.toLowerCase() === slug.trim().toLowerCase()) ??
+    null
+  );
 }
 
 export async function listAllTrainings() {

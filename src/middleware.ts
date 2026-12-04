@@ -61,6 +61,7 @@ export default withAuth(
           "/terms",
           "/privacy",
           "/refunds",
+          "/course-payment",
         ];
         const isPublic = publicPaths.some(
           (p) => pathname === p || pathname.startsWith(p + "/")

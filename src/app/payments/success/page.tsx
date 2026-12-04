@@ -65,9 +65,21 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
         where: {
           userId_trainingId: { userId: payment.userId, trainingId: payment.trainingId },
         },
-        include: { training: { select: { title: true, slug: true } } },
+        include: {
+          training: { select: { title: true, slug: true, price: true, currency: true } },
+        },
       })
     : null;
+  const trainingRemaining =
+    trainingEnrollment?.training
+      ? Math.max(
+          0,
+          Math.round(
+            (Number(trainingEnrollment.training.price) - Number(trainingEnrollment.paidAmount)) *
+              100,
+          ) / 100,
+        )
+      : 0;
   const course = stripeConfirmed && payment?.certId
     ? await prisma.certification.findUnique({ where: { id: payment.certId }, select: { title: true } })
     : null;
@@ -86,7 +98,9 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
     : null;
 
   const successMessage = payment?.trainingId
-    ? "Your training seat is confirmed."
+    ? trainingRemaining > 0
+      ? "Initial payment received. Your training seat is reserved; remaining balance is still due."
+      : "Your training seat is confirmed."
     : payment?.planId
       ? `Your ${planEnrollment?.plan.name ?? "membership"} plan is now active.`
       : "Your course is now unlocked.";
@@ -104,6 +118,24 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
               <p className="mt-1 text-sm text-muted-foreground">{trainingEnrollment.training.title}</p>
             )}
             {paidAmount && <p className="mt-4 text-sm font-medium text-foreground">Paid {paidAmount} USD</p>}
+            {payment?.trainingId && trainingEnrollment ? (
+              <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                <p>
+                  Total paid toward tuition:{" "}
+                  <span className="font-medium text-foreground">
+                    {formatCurrency(Number(trainingEnrollment.paidAmount))}
+                  </span>
+                </p>
+                {trainingRemaining > 0 ? (
+                  <p>
+                    Remaining pending:{" "}
+                    <span className="font-medium text-amber-600 dark:text-amber-400">
+                      {formatCurrency(trainingRemaining)}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </>
         ) : pending ? (
           <>

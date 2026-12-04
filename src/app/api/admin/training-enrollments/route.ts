@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const status = (searchParams.get("status") ?? "all").trim();
   const trainingId = (searchParams.get("trainingId") ?? "").trim();
 
-  const enrollments = await prisma.trainingEnrollment.findMany({
+  const enrollmentsRaw = await prisma.trainingEnrollment.findMany({
     where: {
       ...(trainingId ? { trainingId } : {}),
       ...(search
@@ -25,10 +25,11 @@ export async function GET(req: NextRequest) {
             ],
           }
         : {}),
-      ...(status !== "all"
-        ? status === "FREE"
-          ? { OR: [{ paymentId: null }, { paidAmount: 0 }] }
-          : { payment: { status: status as "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED" } }
+      ...(status !== "all" &&
+      status !== "FREE" &&
+      status !== "PARTIAL" &&
+      status !== "PAID"
+        ? { payment: { status: status as "PENDING" | "COMPLETED" | "FAILED" | "REFUNDED" } }
         : {}),
     },
     include: {
@@ -79,6 +80,18 @@ export async function GET(req: NextRequest) {
     },
     orderBy: { enrolledAt: "desc" },
     take: 200,
+  });
+
+  const enrollments = enrollmentsRaw.filter((row) => {
+    const listPrice = Number(row.training.price);
+    const paid = Number(row.paidAmount);
+    const remaining = Math.round((listPrice - paid) * 100) / 100;
+    if (status === "FREE") return listPrice === 0 || (paid === 0 && !row.paymentId);
+    if (status === "PARTIAL") return listPrice > 0 && paid > 0 && remaining > 0;
+    if (status === "PAID" || status === "COMPLETED") {
+      return listPrice > 0 && remaining <= 0;
+    }
+    return true;
   });
 
   // Pending/failed training checkouts that never became enrollments yet
@@ -138,16 +151,31 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     data: {
-      enrollments: enrollments.map((row) => ({
-        ...row,
-        paidAmount: Number(row.paidAmount),
-        training: row.training
-          ? { ...row.training, price: Number(row.training.price) }
-          : null,
-        payment: row.payment
-          ? { ...row.payment, amount: Number(row.payment.amount) }
-          : null,
-      })),
+      enrollments: enrollments.map((row) => {
+        const listPrice = Number(row.training.price);
+        const paidAmount = Number(row.paidAmount);
+        const remaining = Math.max(0, Math.round((listPrice - paidAmount) * 100) / 100);
+        const balanceStatus =
+          listPrice === 0
+            ? "FREE"
+            : remaining <= 0
+              ? "PAID"
+              : paidAmount > 0
+                ? "PARTIAL"
+                : "UNPAID";
+        return {
+          ...row,
+          paidAmount,
+          remaining,
+          balanceStatus,
+          training: row.training
+            ? { ...row.training, price: listPrice }
+            : null,
+          payment: row.payment
+            ? { ...row.payment, amount: Number(row.payment.amount) }
+            : null,
+        };
+      }),
       pendingPayments: pendingPayments.map((row) => ({
         ...row,
         amount: Number(row.amount),
