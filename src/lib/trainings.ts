@@ -70,29 +70,45 @@ export function toTrainingView(record: TrainingRecord): TrainingProgramView {
   };
 }
 
+function hasDatabaseUrl() {
+  return Boolean(process.env.DATABASE_URL?.trim());
+}
+
 export async function listPublishedTrainings() {
-  return prisma.trainingProgram.findMany({
-    where: { status: TrainingStatus.PUBLISHED },
-    orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
-  });
+  if (!hasDatabaseUrl()) return [];
+  try {
+    return await prisma.trainingProgram.findMany({
+      where: { status: TrainingStatus.PUBLISHED },
+      orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
+    });
+  } catch (error) {
+    console.error("listPublishedTrainings failed:", error);
+    return [];
+  }
 }
 
 export async function getPublishedTrainingBySlug(slug: string) {
-  const resolved = resolveTrainingSlug(slug);
-  const exact = await prisma.trainingProgram.findFirst({
-    where: { slug: resolved, status: TrainingStatus.PUBLISHED },
-  });
-  if (exact) return exact;
+  if (!hasDatabaseUrl()) return null;
+  try {
+    const resolved = resolveTrainingSlug(slug);
+    const exact = await prisma.trainingProgram.findFirst({
+      where: { slug: resolved, status: TrainingStatus.PUBLISHED },
+    });
+    if (exact) return exact;
 
-  // Case-insensitive / legacy slug fallback for payment links from email.
-  const published = await prisma.trainingProgram.findMany({
-    where: { status: TrainingStatus.PUBLISHED },
-  });
-  return (
-    published.find((row) => row.slug.toLowerCase() === resolved) ??
-    published.find((row) => row.slug.toLowerCase() === slug.trim().toLowerCase()) ??
-    null
-  );
+    // Case-insensitive / legacy slug fallback for payment links from email.
+    const published = await prisma.trainingProgram.findMany({
+      where: { status: TrainingStatus.PUBLISHED },
+    });
+    return (
+      published.find((row) => row.slug.toLowerCase() === resolved) ??
+      published.find((row) => row.slug.toLowerCase() === slug.trim().toLowerCase()) ??
+      null
+    );
+  } catch (error) {
+    console.error("getPublishedTrainingBySlug failed:", error);
+    return null;
+  }
 }
 
 export async function listAllTrainings() {

@@ -1,30 +1,14 @@
 import { notFound } from "next/navigation";
 import { TrainingProgramPage } from "@/components/training/training-program-page";
-import {
-  getTrainingProgram,
-  getTrainingProgramSlugs,
-} from "@/config/training-programs";
+import { getTrainingProgram } from "@/config/training-programs";
 import { getAuthSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   getPublishedTrainingBySlug,
-  listPublishedTrainings,
   toTrainingView,
 } from "@/lib/trainings";
 
 export const dynamic = "force-dynamic";
-
-export async function generateStaticParams() {
-  try {
-    const fromDb = await listPublishedTrainings();
-    if (fromDb.length) {
-      return fromDb.map((training) => ({ slug: training.slug }));
-    }
-  } catch {
-    // DB may be unavailable at build time — fall back to static config.
-  }
-  return getTrainingProgramSlugs().map((slug) => ({ slug }));
-}
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
   try {
