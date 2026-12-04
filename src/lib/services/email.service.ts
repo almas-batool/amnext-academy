@@ -5,12 +5,25 @@
 
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const FROM    = process.env.EMAIL_FROM    ?? "noreply@amnext.academy";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 const APP     = "AMNEXT ACADEMY";
 const BYLINE  = "BY AMERICAN NEXUS T.";
+
+let resendClient: Resend | null = null;
+
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error(
+      "RESEND_API_KEY is not configured. Add it in Vercel environment variables.",
+    );
+  }
+  if (!resendClient) {
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
 
 // ── Shared layout wrapper ──────────────────────────────────────
 function emailLayout(content: string): string {
@@ -65,7 +78,7 @@ export async function sendVerificationEmail(
   token: string
 ) {
   const url = `${APP_URL}/verify-email?token=${token}`;
-  return resend.emails.send({
+  return getResend().emails.send({
     from:    FROM,
     to:      email,
     subject: `Verify your ${APP} account`,
@@ -85,7 +98,7 @@ export async function sendPasswordResetEmail(
   token: string
 ) {
   const url = `${APP_URL}/reset-password?token=${token}`;
-  return resend.emails.send({
+  return getResend().emails.send({
     from:    FROM,
     to:      email,
     subject: `Reset your ${APP} password`,
@@ -107,7 +120,7 @@ export async function sendCertificateEmail(
   certId: string
 ) {
   const verifyUrl = `${APP_URL}/verify/${certId}`;
-  return resend.emails.send({
+  return getResend().emails.send({
     from:    FROM,
     to:      email,
     subject: `🎓 Your ${certTitle} Certificate is Ready!`,
