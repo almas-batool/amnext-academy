@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { CoursePaymentCheckout } from "@/components/training/course-payment-checkout";
 import {
@@ -29,7 +30,7 @@ function ErrorCard({
   children,
 }: {
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">

@@ -103,13 +103,20 @@ export default async function TrainingSlugPage({
     } else {
       const session = await getAuthSession();
       checkout = {
+        price: Number(program.price) || 0,
+        currency: "USD",
         isLoggedIn: !!session?.user?.id,
         enrolled: false,
       };
     }
   } catch {
     const session = await getAuthSession();
-    checkout = { isLoggedIn: !!session?.user?.id, enrolled: false };
+    checkout = {
+      price: Number(program.price) || 0,
+      currency: "USD",
+      isLoggedIn: !!session?.user?.id,
+      enrolled: false,
+    };
   }
 
   return <TrainingProgramPage program={program} checkout={checkout} />;

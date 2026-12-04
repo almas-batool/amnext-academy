@@ -91,7 +91,12 @@ export default async function DashboardTrainingSlugPage({
   return (
     <TrainingProgramPage
       program={program}
-      checkout={{ isLoggedIn: true, enrolled: false }}
+      checkout={{
+        price: Number(program.price) || 0,
+        currency: "USD",
+        isLoggedIn: true,
+        enrolled: false,
+      }}
       variant="dashboard"
     />
   );

@@ -33,20 +33,25 @@ export default async function PaymentSuccessPage({ searchParams }: PaymentSucces
     stripeSession?.metadata?.trainingId
   );
 
-  const payment = stripeSession?.mode === "payment" &&
+  const checkoutMeta = stripeSession?.metadata ?? null;
+  const authUserId = authSession?.user.id;
+  const payment =
+    stripeSession?.mode === "payment" &&
     hasProductMeta &&
-    stripeSession.metadata?.userId === authSession?.user.id
-    ? await prisma.payment.findFirst({
-        where: {
-          gatewayId: stripeSession.id,
-          gateway: "STRIPE",
-          certId: stripeSession.metadata.certId ?? null,
-          planId: stripeSession.metadata.planId ?? null,
-          trainingId: stripeSession.metadata.trainingId ?? null,
-          userId: authSession.user.id,
-        },
-      })
-    : null;
+    checkoutMeta &&
+    authUserId &&
+    checkoutMeta.userId === authUserId
+      ? await prisma.payment.findFirst({
+          where: {
+            gatewayId: stripeSession.id,
+            gateway: "STRIPE",
+            certId: checkoutMeta.certId ?? null,
+            planId: checkoutMeta.planId ?? null,
+            trainingId: checkoutMeta.trainingId ?? null,
+            userId: authUserId,
+          },
+        })
+      : null;
   const stripeConfirmed = stripeSession?.payment_status === "paid" && payment?.status === "COMPLETED";
   const enrollment = stripeConfirmed && payment?.certId
     ? await prisma.enrollment.findUnique({
