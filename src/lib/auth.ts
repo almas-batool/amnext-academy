@@ -9,7 +9,19 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * Vercel Preview URLs change per branch. If NEXTAUTH_URL stays on the
+ * production domain, cookies/redirects break and the login page loops
+ * with ?error=Configuration / ERR_TOO_MANY_REDIRECTS.
+ */
+if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) {
+  process.env.NEXTAUTH_URL = `https://${process.env.VERCEL_URL}`;
+} else if (!process.env.NEXTAUTH_URL?.trim() && process.env.VERCEL_URL) {
+  process.env.NEXTAUTH_URL = `https://${process.env.VERCEL_URL}`;
+}
+
 export const authOptions: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",

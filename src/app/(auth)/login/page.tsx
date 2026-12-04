@@ -41,7 +41,10 @@ function LoginContent() {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const verified = params.get("verified") === "1";
+  const authError = params.get("error");
   const callbackUrl = params.get("callbackUrl") ?? "/dashboard";
+  const isConfigError =
+    authError === "Configuration" || authError === "MissingSecret";
 
   const {
     register,
@@ -85,6 +88,16 @@ function LoginContent() {
       {verified && (
         <div className="mb-4 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm text-center">
           ✓ Email verified! You can now log in.
+        </div>
+      )}
+
+      {isConfigError && (
+        <div className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">
+          Auth is misconfigured on this deployment. In Vercel → Environment
+          Variables, set <code className="font-mono text-xs">NEXTAUTH_SECRET</code>{" "}
+          for Preview + Production, and keep{" "}
+          <code className="font-mono text-xs">NEXTAUTH_URL</code> only on
+          Production (or matching this preview URL).
         </div>
       )}
 
