@@ -29,11 +29,12 @@ export const authOptions: NextAuthOptions = {
   },
   providers: [
     // ── Google OAuth (optional for local; set GOOGLE_* in .env) ─
-    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+    // Trim env values — trailing spaces in Vercel break Google with invalid_client.
+    ...((process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim())
       ? [
           GoogleProvider({
-            clientId: process.env.GOOGLE_CLIENT_ID,
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            clientId: process.env.GOOGLE_CLIENT_ID.trim(),
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET.trim(),
           }),
         ]
       : []),
