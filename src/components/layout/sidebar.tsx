@@ -87,10 +87,10 @@ export function Sidebar() {
     <motion.aside
       animate={{ width: collapsed ? 68 : 240 }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="relative flex flex-col h-screen bg-card border-r border-border shrink-0 overflow-hidden"
+      className="relative z-20 flex h-screen shrink-0 flex-col border-r border-border bg-card"
     >
       {/* Logo */}
-      <div className="flex items-center gap-3 h-16 px-4 border-b border-border shrink-0">
+      <div className="flex h-16 shrink-0 items-center gap-3 overflow-hidden border-b border-border px-4">
         <BrandLogo size={34} />
         <AnimatePresence>
           {!collapsed && (
@@ -98,16 +98,21 @@ export function Sidebar() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="font-bold text-foreground text-sm whitespace-nowrap"
+              className="whitespace-nowrap text-sm font-bold text-foreground"
             >
-              <span className="flex flex-col"><span>{APP_NAME}</span><span className="text-[8px] font-medium tracking-[0.1em] text-muted-foreground">BY AMERICAN NEXUS T.</span></span>
+              <span className="flex flex-col">
+                <span>{APP_NAME}</span>
+                <span className="text-[8px] font-medium tracking-[0.1em] text-muted-foreground">
+                  BY AMERICAN NEXUS T.
+                </span>
+              </span>
             </motion.span>
           )}
         </AnimatePresence>
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto py-4 space-y-1 px-2">
+      <nav className="flex-1 space-y-1 overflow-x-hidden overflow-y-auto px-2 py-4">
         {navItems.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
@@ -115,13 +120,13 @@ export function Sidebar() {
               key={href}
               href={href}
               className={cn(
-                "flex items-center gap-3 px-2 py-2.5 rounded-md text-sm font-medium transition-colors group",
+                "group flex items-center gap-3 rounded-md px-2 py-2.5 text-sm font-medium transition-colors",
                 active
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             >
-              <Icon className="w-5 h-5 shrink-0" />
+              <Icon className="h-5 w-5 shrink-0" />
               <AnimatePresence>
                 {!collapsed && (
                   <motion.span
@@ -137,7 +142,7 @@ export function Sidebar() {
               {active && !collapsed && (
                 <motion.div
                   layoutId="active-pill"
-                  className="ml-auto w-1.5 h-1.5 rounded-full bg-primary"
+                  className="ml-auto h-1.5 w-1.5 rounded-full bg-primary"
                 />
               )}
             </Link>
@@ -145,17 +150,29 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Collapse toggle */}
-      <button
-        onClick={() => setCollapsed(!collapsed)}
-        className="absolute top-[72px] -right-3 z-10 w-6 h-6 rounded-full bg-border border border-border flex items-center justify-center hover:bg-accent transition-colors"
-      >
-        {collapsed ? (
-          <ChevronRight className="w-3 h-3" />
-        ) : (
-          <ChevronLeft className="w-3 h-3" />
-        )}
-      </button>
+      {/* Collapse toggle — kept inside the sidebar so layout overflow cannot hide it */}
+      <div className="shrink-0 border-t border-border p-2">
+        <button
+          type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={cn(
+            "flex w-full items-center justify-center gap-2 rounded-lg border-2 border-primary/40 bg-background py-2.5 text-foreground shadow-sm",
+            "hover:border-primary hover:bg-primary/10 hover:text-primary",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          )}
+        >
+          {collapsed ? (
+            <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+          ) : (
+            <>
+              <ChevronLeft className="h-4 w-4 shrink-0" strokeWidth={2.5} />
+              <span className="text-xs font-semibold">Collapse</span>
+            </>
+          )}
+        </button>
+      </div>
     </motion.aside>
   );
 }

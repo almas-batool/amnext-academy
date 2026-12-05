@@ -83,10 +83,17 @@ export const authOptions: NextAuthOptions = {
 
   callbacks: {
     // ── Persist role in JWT ───────────────────────────────────
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
         token.id   = user.id;
         token.role = (user as any).role ?? "STUDENT";
+        if (user.image) token.picture = user.image;
+      }
+
+      // session.update({ name, image }) from the client
+      if (trigger === "update" && session) {
+        if (typeof session.name === "string") token.name = session.name;
+        if (typeof session.image === "string") token.picture = session.image;
       }
 
       // Google OAuth – upsert user in DB
@@ -105,6 +112,7 @@ export const authOptions: NextAuthOptions = {
         });
         token.id   = dbUser.id;
         token.role = dbUser.role;
+        if (dbUser.image) token.picture = dbUser.image;
       }
 
       return token;
@@ -115,6 +123,9 @@ export const authOptions: NextAuthOptions = {
       if (token) {
         session.user.id   = token.id   as string;
         session.user.role = token.role as string;
+        if (typeof token.picture === "string") {
+          session.user.image = token.picture;
+        }
       }
       return session;
     },

@@ -4,14 +4,14 @@
 // ─────────────────────────────────────────────────────────────
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  User, Camera, Loader2, Save, Zap, Flame,
+  Camera, Loader2, Save, Zap, Flame,
   GraduationCap, Code2, Trophy,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,11 +33,17 @@ const profileSchema = z.object({
 });
 type ProfileForm = z.infer<typeof profileSchema>;
 
+const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
 export default function ProfilePage() {
-  const { data: session, update } = useSession();
+  const { update } = useSession();
   const { toast }  = useToast();
   const qc         = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["profile-full"],
@@ -53,6 +59,7 @@ export default function ProfilePage() {
   const xp         = profile?.xp ?? 0;
   const levelInfo  = getLevelFromXP(xp);
   const earnedBadges: string[] = Array.isArray(profile?.badges) ? profile.badges : [];
+  const avatarSrc = previewUrl ?? user?.image ?? profile?.avatar ?? undefined;
 
   const { register, handleSubmit, formState: { errors } } = useForm<ProfileForm>({
     resolver:      zodResolver(profileSchema),
@@ -73,8 +80,63 @@ export default function ProfilePage() {
       toast({ title: "Profile updated!" });
       await update({ name: form.name });
       qc.invalidateQueries({ queryKey: ["profile-full"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
     }
     setSaving(false);
+  }
+
+  async function onAvatarSelected(file: File | undefined) {
+    if (!file) return;
+
+    if (!AVATAR_TYPES.includes(file.type)) {
+      toast({
+        title: "Invalid image",
+        description: "Use JPEG, PNG, WebP, or GIF.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+      toast({
+        title: "Image too large",
+        description: "Keep the profile photo under 2 MB.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const localPreview = URL.createObjectURL(file);
+    setPreviewUrl(localPreview);
+    setUploadingAvatar(true);
+
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/profile/avatar", { method: "POST", body });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Upload failed");
+      }
+      const imageUrl = json.data?.image as string;
+      setPreviewUrl(imageUrl);
+      await update({ image: imageUrl });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["profile-full"] }),
+        qc.invalidateQueries({ queryKey: ["profile"] }),
+      ]);
+      toast({ title: "Profile photo updated" });
+    } catch (error) {
+      setPreviewUrl(null);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Could not upload image",
+        variant: "destructive",
+      });
+    } finally {
+      URL.revokeObjectURL(localPreview);
+      setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   }
 
   const initials = (user?.name ?? user?.email ?? "U")
@@ -104,16 +166,37 @@ export default function ProfilePage() {
           <Card>
             <CardContent className="pt-6 text-center space-y-4">
               <div className="relative inline-block">
-                <Avatar className="h-24 w-24 mx-auto">
-                  <AvatarImage src={user?.image ?? undefined} />
-                  <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
+                <Avatar className="mx-auto h-24 w-24">
+                  <AvatarImage src={avatarSrc} alt={user?.name ?? "Profile photo"} />
+                  <AvatarFallback className="bg-primary text-2xl text-primary-foreground">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center border-2 border-background cursor-pointer hover:bg-primary/80 transition-colors">
-                  <Camera className="w-3.5 h-3.5 text-primary-foreground" />
-                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={(e) => onAvatarSelected(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  aria-label="Change profile photo"
+                  title="Change profile photo"
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground transition-colors hover:bg-primary/80 disabled:opacity-60"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
+              <p className="text-xs text-muted-foreground">
+                Click the camera to upload a photo (JPEG/PNG/WebP, max 2 MB).
+              </p>
               <div>
                 <p className="font-bold text-lg">{user?.name ?? "User"}</p>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
