@@ -159,7 +159,50 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
   return true;
 }
 
-type FailedCheckoutSession = Pick<Stripe.Checkout.Session, "id" | "metadata">;
+type FailedCheckoutSession = Pick<
+  Stripe.Checkout.Session,
+  "id" | "metadata" | "customer_email" | "customer_details"
+>;
+
+async function sendFailedTrainingMail(opts: {
+  userId: string;
+  trainingId: string;
+  reason: "failed" | "expired";
+  fallbackEmail?: string | null;
+  fallbackName?: string | null;
+  alreadyEmailed?: boolean;
+}) {
+  if (opts.alreadyEmailed) return;
+
+  const [buyer, training] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: opts.userId },
+      select: { email: true, name: true },
+    }),
+    prisma.trainingProgram.findUnique({
+      where: { id: opts.trainingId },
+      select: { title: true },
+    }),
+  ]);
+
+  if (!training) return;
+
+  const to =
+    buyer?.email?.trim() ||
+    opts.fallbackEmail?.trim() ||
+    null;
+  if (!to) {
+    console.error("[fulfill] training payment failed: no recipient email");
+    return;
+  }
+
+  await sendTrainingPaymentFailedEmail(
+    to,
+    buyer?.name || opts.fallbackName || "there",
+    training.title,
+    opts.reason,
+  );
+}
 
 /**
  * Marks a pending training payment as FAILED and emails the customer.
@@ -180,83 +223,120 @@ export async function notifyTrainingCheckoutFailed(
     return false;
   }
   if (payment.status === "COMPLETED") return false;
-  if (payment.status === "FAILED") return true;
 
-  await prisma.payment.update({
-    where: { id: payment.id },
-    data: { status: "FAILED" },
-  });
+  const alreadyFailed = payment.status === "FAILED";
+  const meta = (payment.metadata as Record<string, unknown> | null) ?? {};
+  const alreadyEmailed = meta.failureEmailSent === true;
 
-  const [buyer, training] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, name: true },
-    }),
-    prisma.trainingProgram.findUnique({
-      where: { id: trainingId },
-      select: { title: true, slug: true },
-    }),
-  ]);
+  if (!alreadyFailed) {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: "FAILED" },
+    });
+  }
 
-  if (buyer?.email && training) {
-    sendTrainingPaymentFailedEmail(
-      buyer.email,
-      buyer.name ?? "there",
-      training.title,
+  if (alreadyEmailed) return true;
+
+  const checkoutEmail =
+    session.customer_details?.email || session.customer_email || null;
+
+  try {
+    await sendFailedTrainingMail({
+      userId,
+      trainingId,
       reason,
-    ).catch((err) =>
-      console.error("[fulfill] training payment failed email:", err),
-    );
+      fallbackEmail: checkoutEmail,
+      fallbackName: session.customer_details?.name,
+    });
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "FAILED",
+        metadata: { ...meta, failureEmailSent: true, failureReason: reason },
+      },
+    });
+  } catch (err) {
+    console.error("[fulfill] training payment failed email:", err);
   }
 
   return true;
 }
 
-/** payment_intent.payment_failed for training checkouts (metadata on the PI). */
+/** payment_intent.payment_failed for training checkouts. */
 export async function notifyTrainingPaymentIntentFailed(intent: {
   id: string;
   metadata?: Stripe.Metadata | null;
+  receipt_email?: string | null;
+  last_payment_error?: { message?: string | null } | null;
 }) {
-  const userId = intent.metadata?.userId;
-  const trainingId = intent.metadata?.trainingId;
-  if (!userId || !trainingId) return false;
+  let userId = intent.metadata?.userId;
+  let trainingId = intent.metadata?.trainingId;
+  let checkoutEmail = intent.receipt_email ?? null;
+
+  // Card declines inside Checkout often only emit payment_intent.payment_failed.
+  // Resolve the Checkout Session so we can reuse the same payment row + emails.
+  if (!userId || !trainingId) {
+    try {
+      const stripe = await (await import("@/lib/payments/stripe")).getStripeClient();
+      const sessions = await stripe.checkout.sessions.list({
+        payment_intent: intent.id,
+        limit: 1,
+      });
+      const session = sessions.data[0];
+      if (session) {
+        return notifyTrainingCheckoutFailed(session, "failed");
+      }
+    } catch (err) {
+      console.error("[fulfill] lookup checkout session for failed PI:", err);
+    }
+  }
+
+  if (!userId || !trainingId) {
+    console.error(
+      "[fulfill] payment_intent.payment_failed missing training metadata",
+      intent.id,
+    );
+    return false;
+  }
 
   const payment = await prisma.payment.findFirst({
     where: {
       userId,
       trainingId,
-      status: "PENDING",
       gateway: "STRIPE",
+      status: { in: ["PENDING", "FAILED"] },
     },
     orderBy: { createdAt: "desc" },
   });
   if (!payment) return false;
+  if (payment.status === "COMPLETED") return false;
 
-  await prisma.payment.update({
-    where: { id: payment.id },
-    data: { status: "FAILED" },
-  });
+  const meta = (payment.metadata as Record<string, unknown> | null) ?? {};
+  if (meta.failureEmailSent === true) return true;
 
-  const [buyer, training] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true, name: true },
-    }),
-    prisma.trainingProgram.findUnique({
-      where: { id: trainingId },
-      select: { title: true },
-    }),
-  ]);
+  if (payment.status !== "FAILED") {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: "FAILED" },
+    });
+  }
 
-  if (buyer?.email && training) {
-    sendTrainingPaymentFailedEmail(
-      buyer.email,
-      buyer.name ?? "there",
-      training.title,
-      "failed",
-    ).catch((err) =>
-      console.error("[fulfill] training PI failed email:", err),
-    );
+  try {
+    await sendFailedTrainingMail({
+      userId,
+      trainingId,
+      reason: "failed",
+      fallbackEmail: checkoutEmail,
+    });
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: {
+        status: "FAILED",
+        metadata: { ...meta, failureEmailSent: true, failureReason: "failed" },
+      },
+    });
+  } catch (err) {
+    console.error("[fulfill] training PI failed email:", err);
   }
 
   return true;

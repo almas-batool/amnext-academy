@@ -141,6 +141,7 @@ export async function POST(req: NextRequest) {
     const sessionCheckout = await stripe.checkout.sessions.create({
       mode: "payment",
       managed_payments: { enabled: true },
+      customer_email: session.user.email || undefined,
       line_items: [
         {
           quantity: 1,
