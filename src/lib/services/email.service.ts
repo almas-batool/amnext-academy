@@ -15,6 +15,7 @@ function getAppUrl() {
     process.env.NEXT_PUBLIC_APP_URL,
     process.env.NEXTAUTH_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
+    "https://www.amnext.academy",
     "https://amnext.academy",
   ];
   for (const raw of candidates) {
@@ -27,7 +28,7 @@ function getAppUrl() {
       // try next candidate
     }
   }
-  return "https://amnext.academy";
+  return "https://www.amnext.academy";
 }
 
 let resendClient: Resend | null = null;
@@ -117,12 +118,12 @@ export async function sendPasswordResetEmail(
   name: string,
   token: string
 ) {
-  const url = `${getAppUrl()}/reset-password?token=${token}`;
-  return getResend().emails.send({
-    from:    FROM,
-    to:      email,
+  const url = `${getAppUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+  const result = await getResend().emails.send({
+    from: FROM,
+    to: email,
     subject: `Reset your ${APP} password`,
-    html:    emailLayout(`
+    html: emailLayout(`
       <h2 style="color:#fff;font-size:22px;margin:0 0 8px">Reset your password</h2>
       <p style="color:#a0aec0;font-size:15px;line-height:1.6">Hi ${name || "there"},<br/><br/>
       Click below to set a new password for your account.</p>
@@ -130,6 +131,10 @@ export async function sendPasswordResetEmail(
       <p style="color:#555;font-size:13px;margin-top:24px">Link expires in 1 hour. If you didn't request this, ignore this email.</p>
     `),
   });
+  if (result.error) {
+    throw new Error(result.error.message || "Failed to send password reset email");
+  }
+  return result;
 }
 
 export async function sendCertificateEmail(

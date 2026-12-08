@@ -21,10 +21,21 @@ export default function ForgotPasswordPage() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema) });
 
   async function onSubmit(data: Values) {
-    const res  = await fetch("/api/auth/forgot-password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    const res = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: data.email.trim().toLowerCase() }),
+    });
     const json = await res.json();
-    if (!res.ok) { toast({ title: "Error", description: json.error, variant: "destructive" }); }
-    else { setSent(true); }
+    if (!res.ok) {
+      toast({
+        title: "Error",
+        description: json.error || "Unable to send reset email",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSent(true);
   }
 
   if (sent) return (

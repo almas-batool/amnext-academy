@@ -1,10 +1,12 @@
 // src/app/(auth)/reset-password/page.tsx
 "use client";
+
+import Link from "next/link";
+import { Suspense, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Suspense, useState } from "react";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,12 +17,25 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter,
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
-const schema = z.object({
-  password: z.string().min(8).regex(/[A-Z]/).regex(/[0-9]/),
-});
+const schema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Minimum 8 characters")
+      .regex(/[A-Z]/, "Needs an uppercase letter")
+      .regex(/[a-z]/, "Needs a lowercase letter")
+      .regex(/[0-9]/, "Needs a number"),
+    confirm: z.string().min(1, "Confirm your password"),
+  })
+  .refine((data) => data.password === data.confirm, {
+    message: "Passwords do not match",
+    path: ["confirm"],
+  });
+
 type Values = z.infer<typeof schema>;
 
 function ResetPasswordContent() {
@@ -28,7 +43,7 @@ function ResetPasswordContent() {
   const router = useRouter();
   const { toast } = useToast();
   const [showPw, setShowPw] = useState(false);
-  const token = params.get("token") ?? "";
+  const token = (params.get("token") ?? "").trim();
 
   const {
     register,
@@ -37,6 +52,15 @@ function ResetPasswordContent() {
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
   async function onSubmit(data: Values) {
+    if (!token) {
+      toast({
+        title: "Invalid link",
+        description: "Open the reset link from your email, or request a new one.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     const res = await fetch("/api/auth/reset-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -46,13 +70,30 @@ function ResetPasswordContent() {
     if (!res.ok) {
       toast({
         title: "Error",
-        description: json.error,
+        description: json.error || "Unable to reset password",
         variant: "destructive",
       });
-    } else {
-      toast({ title: "Password reset!", variant: "success" as any });
-      router.push("/login");
+      return;
     }
+
+    toast({ title: "Password updated", description: "You can sign in with your new password." });
+    router.push("/login");
+  }
+
+  if (!token) {
+    return (
+      <Card className="text-center">
+        <CardContent className="pt-10 pb-8 space-y-4">
+          <h2 className="text-xl font-bold">Reset link missing</h2>
+          <p className="text-muted-foreground text-sm">
+            Use the link from your email, or request a new password reset.
+          </p>
+          <Button asChild variant="outline">
+            <Link href="/forgot-password">Forgot password</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
   }
 
   return (
@@ -64,12 +105,14 @@ function ResetPasswordContent() {
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>New password</Label>
+            <Label htmlFor="password">New password</Label>
             <div className="relative">
               <Input
+                id="password"
                 type={showPw ? "text" : "password"}
                 placeholder="••••••••"
                 className="pr-10"
+                autoComplete="new-password"
                 {...register("password")}
               />
               <button
@@ -77,17 +120,24 @@ function ResetPasswordContent() {
                 onClick={() => setShowPw(!showPw)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               >
-                {showPw ? (
-                  <EyeOff className="w-4 h-4" />
-                ) : (
-                  <Eye className="w-4 h-4" />
-                )}
+                {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
             {errors.password && (
-              <p className="text-xs text-destructive">
-                Min 8 chars, 1 uppercase, 1 number
-              </p>
+              <p className="text-xs text-destructive">{errors.password.message}</p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="confirm">Confirm password</Label>
+            <Input
+              id="confirm"
+              type={showPw ? "text" : "password"}
+              placeholder="••••••••"
+              autoComplete="new-password"
+              {...register("confirm")}
+            />
+            {errors.confirm && (
+              <p className="text-xs text-destructive">{errors.confirm.message}</p>
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
@@ -96,9 +146,15 @@ function ResetPasswordContent() {
           </Button>
         </form>
       </CardContent>
+      <CardFooter className="justify-center text-sm">
+        <Link href="/login" className="text-primary hover:underline">
+          Back to login
+        </Link>
+      </CardFooter>
     </Card>
   );
 }
+
 export default function ResetPasswordPage() {
   return (
     <Suspense
@@ -112,4 +168,3 @@ export default function ResetPasswordPage() {
     </Suspense>
   );
 }
-

@@ -31,12 +31,13 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token:    z.string().min(1),
+  token: z.string().min(1, "Reset token is required"),
   password: z
     .string()
-    .min(8)
-    .regex(/[A-Z]/)
-    .regex(/[0-9]/),
+    .min(8, "Minimum 8 characters")
+    .regex(/[A-Z]/, "Needs an uppercase letter")
+    .regex(/[a-z]/, "Needs a lowercase letter")
+    .regex(/[0-9]/, "Needs a number"),
 });
 
 // ── Certifications ─────────────────────────────────────────────
