@@ -45,6 +45,8 @@ function LoginContent() {
   const callbackUrl = params.get("callbackUrl") ?? "/dashboard";
   const isConfigError =
     authError === "Configuration" || authError === "MissingSecret";
+  const isVerifyError =
+    authError === "invalid_verify" || authError === "missing_token";
 
   const {
     register,
@@ -88,6 +90,13 @@ function LoginContent() {
       {verified && (
         <div className="mb-4 p-3 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm text-center">
           ✓ Email verified! You can now log in.
+        </div>
+      )}
+
+      {isVerifyError && (
+        <div className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-center text-sm text-destructive">
+          That verification link is invalid or expired. Sign up again or use a
+          newer link from your email.
         </div>
       )}
 

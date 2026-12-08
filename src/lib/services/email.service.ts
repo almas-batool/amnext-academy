@@ -141,3 +141,94 @@ export async function sendCertificateEmail(
     `),
   });
 }
+
+const TRAINING_MATERIALS_URL =
+  process.env.TRAINING_MATERIALS_URL?.trim() ||
+  "https://drive.google.com/drive/folders/14dfN8b4a6wg0WoTrD29jXI0jQR8PrvV-";
+
+const TRAINING_START_COPY =
+  process.env.TRAINING_START_COPY?.trim() || "Jan 1st at 7pm CST";
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Sent after a successful Stripe payment for a training program. */
+export async function sendTrainingEnrollmentEmail(
+  email: string,
+  name: string,
+  courseTitle: string,
+) {
+  const safeName = escapeHtml(name?.trim() || "there");
+  const safeCourse = escapeHtml(courseTitle?.trim() || "your training program");
+  const materialsUrl = TRAINING_MATERIALS_URL;
+  const startCopy = escapeHtml(TRAINING_START_COPY);
+  const p = `style="color:#a0aec0;font-size:15px;line-height:1.7;margin:0 0 16px"`;
+  const li = `style="color:#a0aec0;font-size:15px;line-height:1.7;margin:0 0 10px"`;
+
+  return getResend().emails.send({
+    from: FROM,
+    to: email,
+    subject: `Enrollment confirmation — ${courseTitle.trim() || "AMNEXT Academy training"}`,
+    html: emailLayout(`
+      <p ${p}>Dear ${safeName},</p>
+      <p ${p}>
+        Thank you for registering for and enrolling in a training program with us.
+        We sincerely appreciate your trust and look forward to supporting you throughout your learning journey.
+      </p>
+      <p ${p}>
+        Your course <strong style="color:#fff">${safeCourse}</strong> is starting on ${startCopy}.
+      </p>
+      <p ${p}>Please find below the complete course material:</p>
+      <p ${p}>
+        <a href="${materialsUrl}" style="color:#818cf8;word-break:break-all">${materialsUrl}</a>
+      </p>
+      <p ${p}><strong style="color:#fff">Please review the following important enrollment terms:</strong></p>
+      <ul style="padding-left:20px;margin:0 0 16px">
+        <li ${li}>
+          <strong style="color:#fff">Non-Refundable Fees:</strong> Because this is a personalized, one-on-one training program,
+          tuition fees are non-refundable if you do not attend the scheduled training.
+        </li>
+        <li ${li}>
+          <strong style="color:#fff">Postponement:</strong> You may postpone your training once.
+          If you need to register again after that, a fee equivalent to 20% of your original tuition fees will apply.
+        </li>
+        <li ${li}>
+          <strong style="color:#fff">Training Resources:</strong> As a registered candidate, you will receive the applicable
+          software license keys, tools, and study materials for your course.
+        </li>
+      </ul>
+      <p ${p}><strong style="color:#fbbf24">Bonus: $1000 Worth of Free Online Courses &amp; Coding Practice!</strong></p>
+      <p ${p}>
+        As an additional benefit, you will receive vouchers for online courses and coding practice valued at $1000.
+        You may use these benefits yourself or share them with your friends and family. The vouchers are valid for one year.
+      </p>
+      <p ${p}><strong style="color:#fff">To access the courses and coding practice:</strong></p>
+      <ol style="padding-left:20px;margin:0 0 16px;color:#a0aec0;font-size:15px;line-height:1.7">
+        <li style="margin:0 0 8px">Visit <a href="https://www.amnext.academy" style="color:#818cf8">https://www.amnext.academy</a></li>
+        <li style="margin:0 0 8px">Register on the website.</li>
+        <li style="margin:0 0 8px">
+          Apply voucher code <strong style="color:#fff">AMNEXT0755</strong> to access the eligible courses and coding practice resources,
+          make sure that you pay the complete fees before starting the course.
+        </li>
+      </ol>
+      <p ${p}>
+        Thank you again for choosing AMNEXT Academy. We wish you every success in your training and future career.
+      </p>
+      <p style="color:#a0aec0;font-size:14px;line-height:1.7;margin:24px 0 0;border-top:1px solid #2a2a4a;padding-top:20px">
+        <strong style="color:#fff">Contact Us:</strong><br/>
+        American Nexus T<br/>
+        Phone: +1 (917) 808-7849<br/>
+        <a href="mailto:sales@amnext.tech" style="color:#818cf8">sales@amnext.tech</a>
+        /
+        <a href="https://amnext.tech" style="color:#818cf8">https://amnext.tech</a><br/>
+        6400 N Cicero Ave,<br/>
+        Lincolnwood, Illinois- 60712.
+      </p>
+    `),
+  });
+}

@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { sendTrainingEnrollmentEmail } from "@/lib/services/email.service";
 
 type CheckoutSession = Pick<
   Stripe.Checkout.Session,
@@ -33,10 +34,13 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     session.amount_subtotal !== Math.round(Number(payment.amount) * 100)
   ) return false;
 
+  // Idempotent: webhook retries should not re-enroll or re-email.
+  if (payment.status === "COMPLETED") return true;
+
   if (trainingId) {
     const training = await prisma.trainingProgram.findUnique({
       where: { id: trainingId },
-      select: { price: true },
+      select: { price: true, title: true },
     });
     const metadata = payment.metadata as {
       listPrice?: number | string;
@@ -53,6 +57,12 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     ) {
       return false;
     }
+
+    const existingBefore = await prisma.trainingEnrollment.findUnique({
+      where: { userId_trainingId: { userId, trainingId } },
+      select: { paidAmount: true },
+    });
+    const isFirstTrainingPayment = !existingBefore;
 
     await prisma.$transaction(async (tx) => {
       await tx.payment.update({
@@ -85,6 +95,23 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
         },
       });
     });
+
+    if (isFirstTrainingPayment) {
+      const buyer = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, name: true },
+      });
+      if (buyer?.email) {
+        sendTrainingEnrollmentEmail(
+          buyer.email,
+          buyer.name ?? "there",
+          training.title,
+        ).catch((err) =>
+          console.error("[fulfill] training enrollment email failed:", err),
+        );
+      }
+    }
+
     return true;
   }
 

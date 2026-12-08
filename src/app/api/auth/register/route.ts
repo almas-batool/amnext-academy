@@ -8,7 +8,7 @@ import bcrypt from "bcryptjs";
 import { nanoid } from "nanoid";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validators";
-//import { sendVerificationEmail } from "@/lib/services/email.service";
+import { sendVerificationEmail } from "@/lib/services/email.service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,16 +36,16 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    //const verifyToken = nanoid(32);
+    const verifyToken = nanoid(32);
 
-    await prisma.user.create({
+    const user = await prisma.user.create({
       data: {
         email,
         name,
         passwordHash,
         role: role as any,
-        //verifyToken, (once verified change email verified below to false as now it is true)
-        emailVerified: true,
+        verifyToken,
+        emailVerified: false,
         profile: {
           create: {
             xp: 0,
@@ -56,20 +56,24 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Send verification email and log the result
-    // try {
-    // const result = await sendVerificationEmail(email, name, verifyToken);
-
-    //console.log("✅ Verification email sent successfully");
-    //console.log(result);
-    //} catch (error) {
-    //console.error("❌ Failed to send verification email:");
-    //console.error(error);
-    //}
+    try {
+      await sendVerificationEmail(email, name, verifyToken);
+    } catch (error) {
+      console.error("[register] verification email failed:", error);
+      await prisma.user.delete({ where: { id: user.id } });
+      return NextResponse.json(
+        {
+          error:
+            "Could not send verification email. Please try again in a moment.",
+        },
+        { status: 502 },
+      );
+    }
 
     return NextResponse.json(
       {
-        message: "Account created successfully.",
+        message:
+          "Account created. Check your email for a verification link before signing in.",
       },
       {
         status: 201,
@@ -78,14 +82,14 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     console.error("[register]", err);
 
-    return NextResponse.json(
-      {
-        error: "Internal server error",
-      },
-      {
-        status: 500,
-      },
-    );
+    const message =
+      typeof err === "object" &&
+      err !== null &&
+      "name" in err &&
+      (err as { name?: string }).name === "PrismaClientInitializationError"
+        ? "Database is unreachable right now. Check your Neon project is active, then try again."
+        : "Internal server error";
+
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-

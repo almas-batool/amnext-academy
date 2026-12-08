@@ -65,11 +65,11 @@ export const authOptions: NextAuthOptions = {
         );
         if (!valid) throw new Error("Incorrect password");
 
-        //if (!user.emailVerified) {
-          //throw new Error(
-            //"Please verify your email before logging in"
-          //);
-        //}
+        if (!user.emailVerified) {
+          throw new Error(
+            "Please verify your email before logging in. Check your inbox for the link.",
+          );
+        }
 
         return {
           id:    user.id,
