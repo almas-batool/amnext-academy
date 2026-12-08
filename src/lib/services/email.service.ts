@@ -5,10 +5,30 @@
 
 import { Resend } from "resend";
 
-const FROM    = process.env.EMAIL_FROM    ?? "noreply@amnext.academy";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const APP     = "AMNEXT ACADEMY";
-const BYLINE  = "BY AMERICAN NEXUS T.";
+const FROM = process.env.EMAIL_FROM ?? "noreply@amnext.academy";
+const APP = "AMNEXT ACADEMY";
+const BYLINE = "BY AMERICAN NEXUS T.";
+
+/** Prefer a real absolute origin — empty NEXT_PUBLIC_APP_URL becomes http:///… in mail clients. */
+function getAppUrl() {
+  const candidates = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
+    "https://amnext.academy",
+  ];
+  for (const raw of candidates) {
+    const value = raw?.trim().replace(/\/$/, "");
+    if (!value) continue;
+    try {
+      const url = value.includes("://") ? new URL(value) : new URL(`https://${value}`);
+      if (url.hostname) return url.origin;
+    } catch {
+      // try next candidate
+    }
+  }
+  return "https://amnext.academy";
+}
 
 let resendClient: Resend | null = null;
 
@@ -77,7 +97,7 @@ export async function sendVerificationEmail(
   name: string,
   token: string
 ) {
-  const url = `${APP_URL}/verify-email?token=${token}`;
+  const url = `${getAppUrl()}/verify-email?token=${token}`;
   return getResend().emails.send({
     from:    FROM,
     to:      email,
@@ -97,7 +117,7 @@ export async function sendPasswordResetEmail(
   name: string,
   token: string
 ) {
-  const url = `${APP_URL}/reset-password?token=${token}`;
+  const url = `${getAppUrl()}/reset-password?token=${token}`;
   return getResend().emails.send({
     from:    FROM,
     to:      email,
@@ -119,7 +139,7 @@ export async function sendCertificateEmail(
   certUrl: string,
   certId: string
 ) {
-  const verifyUrl = `${APP_URL}/verify/${certId}`;
+  const verifyUrl = `${getAppUrl()}/verify/${certId}`;
   return getResend().emails.send({
     from:    FROM,
     to:      email,

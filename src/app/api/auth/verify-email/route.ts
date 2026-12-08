@@ -21,7 +21,8 @@ export async function GET(req: NextRequest) {
     data:  { emailVerified: true, verifyToken: null },
   });
 
-  const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  return NextResponse.redirect(`${APP_URL}/login?verified=1`);
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.NEXTAUTH_URL?.trim() || "https://amnext.academy";
+  const origin = raw.replace(/\/$/, "");
+  return NextResponse.redirect(`${origin}/login?verified=1`);
 }
 
