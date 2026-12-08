@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { roundUsd } from "@/lib/payments/training-amount";
 import {
   sendTrainingEnrollmentEmail,
   sendTrainingPaymentFailedEmail,
@@ -7,8 +8,67 @@ import {
 
 type CheckoutSession = Pick<
   Stripe.Checkout.Session,
-  "id" | "mode" | "payment_status" | "metadata" | "amount_subtotal" | "currency"
+  | "id"
+  | "mode"
+  | "payment_status"
+  | "metadata"
+  | "amount_subtotal"
+  | "amount_total"
+  | "currency"
+  | "customer_email"
+  | "customer_details"
 >;
+
+function amountsMatchCheckout(
+  session: CheckoutSession,
+  paymentAmountUsd: number,
+) {
+  const expected = Math.round(Number(paymentAmountUsd) * 100);
+  if (!Number.isFinite(expected) || expected <= 0) return false;
+  // Prefer subtotal; some Checkout / tax setups only populate total.
+  if (typeof session.amount_subtotal === "number") {
+    return session.amount_subtotal === expected;
+  }
+  if (typeof session.amount_total === "number") {
+    return session.amount_total === expected;
+  }
+  return false;
+}
+
+async function sendTrainingEnrollmentMailOnce(opts: {
+  paymentId: string;
+  userId: string;
+  trainingId: string;
+  courseTitle: string;
+  metadata: Record<string, unknown>;
+  fallbackEmail?: string | null;
+  fallbackName?: string | null;
+}) {
+  if (opts.metadata.enrollmentEmailSent === true) return;
+
+  const buyer = await prisma.user.findUnique({
+    where: { id: opts.userId },
+    select: { email: true, name: true },
+  });
+  const to = buyer?.email?.trim() || opts.fallbackEmail?.trim() || null;
+  if (!to) {
+    console.error("[fulfill] training enrollment email: no recipient", opts.paymentId);
+    return;
+  }
+
+  await sendTrainingEnrollmentEmail(
+    to,
+    buyer?.name || opts.fallbackName || "there",
+    opts.courseTitle,
+  );
+
+  await prisma.payment.update({
+    where: { id: opts.paymentId },
+    data: {
+      metadata: { ...opts.metadata, enrollmentEmailSent: true },
+    },
+  });
+}
 
 export async function fulfillStripeCheckout(session: CheckoutSession) {
   const userId = session.metadata?.userId;
@@ -34,38 +94,73 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     payment.certId !== certId ||
     payment.planId !== planId ||
     (payment.trainingId ?? null) !== trainingId ||
-    session.amount_subtotal !== Math.round(Number(payment.amount) * 100)
-  ) return false;
+    !amountsMatchCheckout(session, Number(payment.amount))
+  ) {
+    console.error("[fulfill] payment validation failed", {
+      sessionId: session.id,
+      amount_subtotal: session.amount_subtotal,
+      amount_total: session.amount_total,
+      paymentAmount: Number(payment.amount),
+      trainingId,
+    });
+    return false;
+  }
 
-  // Idempotent: webhook retries should not re-enroll or re-email.
-  if (payment.status === "COMPLETED") return true;
+  const paymentMeta = {
+    ...((payment.metadata as Record<string, unknown> | null) ?? {}),
+  };
+
+  // Idempotent enroll; still send enrollment email if a prior attempt skipped it.
+  if (payment.status === "COMPLETED") {
+    if (trainingId && paymentMeta.enrollmentEmailSent !== true) {
+      const training = await prisma.trainingProgram.findUnique({
+        where: { id: trainingId },
+        select: { title: true },
+      });
+      if (training) {
+        try {
+          await sendTrainingEnrollmentMailOnce({
+            paymentId: payment.id,
+            userId,
+            trainingId,
+            courseTitle: training.title,
+            metadata: paymentMeta,
+            fallbackEmail: session.customer_details?.email || session.customer_email,
+            fallbackName: session.customer_details?.name,
+          });
+        } catch (err) {
+          console.error("[fulfill] training enrollment email failed:", err);
+        }
+      }
+    }
+    return true;
+  }
 
   if (trainingId) {
     const training = await prisma.trainingProgram.findUnique({
       where: { id: trainingId },
       select: { price: true, title: true },
     });
-    const metadata = payment.metadata as {
-      listPrice?: number | string;
-      chargeAmount?: number | string;
-    } | null;
-    const listPrice = Number(metadata?.listPrice ?? training?.price);
-    const chargeAmount = Number(payment.amount);
+    const listPrice = roundUsd(
+      Number(paymentMeta.listPrice ?? training?.price),
+    );
+    const chargeAmount = roundUsd(Number(payment.amount));
+    const catalogPrice = roundUsd(Number(training?.price));
     if (
       !training ||
       !Number.isFinite(listPrice) ||
-      Number(training.price) !== listPrice ||
+      catalogPrice !== listPrice ||
       !Number.isFinite(chargeAmount) ||
       chargeAmount <= 0
     ) {
+      console.error("[fulfill] training price validation failed", {
+        listPrice,
+        catalogPrice,
+        chargeAmount,
+        trainingId,
+      });
       return false;
     }
-
-    const existingBefore = await prisma.trainingEnrollment.findUnique({
-      where: { userId_trainingId: { userId, trainingId } },
-      select: { paidAmount: true },
-    });
-    const isFirstTrainingPayment = !existingBefore;
 
     await prisma.$transaction(async (tx) => {
       await tx.payment.update({
@@ -81,7 +176,7 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
       // Cap at list price so concurrent installment links cannot over-credit.
       const nextPaid = Math.min(
         listPrice,
-        Math.round((paidSoFar + chargeAmount) * 100) / 100,
+        roundUsd(paidSoFar + chargeAmount),
       );
 
       await tx.trainingEnrollment.upsert({
@@ -99,20 +194,19 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
       });
     });
 
-    if (isFirstTrainingPayment) {
-      const buyer = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { email: true, name: true },
+    // Always email on a successful course-payment / training checkout (once per payment).
+    try {
+      await sendTrainingEnrollmentMailOnce({
+        paymentId: payment.id,
+        userId,
+        trainingId,
+        courseTitle: training.title,
+        metadata: paymentMeta,
+        fallbackEmail: session.customer_details?.email || session.customer_email,
+        fallbackName: session.customer_details?.name,
       });
-      if (buyer?.email) {
-        sendTrainingEnrollmentEmail(
-          buyer.email,
-          buyer.name ?? "there",
-          training.title,
-        ).catch((err) =>
-          console.error("[fulfill] training enrollment email failed:", err),
-        );
-      }
+    } catch (err) {
+      console.error("[fulfill] training enrollment email failed:", err);
     }
 
     return true;
