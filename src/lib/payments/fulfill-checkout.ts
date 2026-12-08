@@ -1,6 +1,9 @@
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
-import { sendTrainingEnrollmentEmail } from "@/lib/services/email.service";
+import {
+  sendTrainingEnrollmentEmail,
+  sendTrainingPaymentFailedEmail,
+} from "@/lib/services/email.service";
 
 type CheckoutSession = Pick<
   Stripe.Checkout.Session,
@@ -152,6 +155,109 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
       update: { paidAmount: payment.amount, offerId: null },
     });
   });
+
+  return true;
+}
+
+type FailedCheckoutSession = Pick<Stripe.Checkout.Session, "id" | "metadata">;
+
+/**
+ * Marks a pending training payment as FAILED and emails the customer.
+ * Used for async payment failures and expired Checkout sessions.
+ */
+export async function notifyTrainingCheckoutFailed(
+  session: FailedCheckoutSession,
+  reason: "failed" | "expired" = "failed",
+) {
+  const userId = session.metadata?.userId;
+  const trainingId = session.metadata?.trainingId;
+  if (!userId || !trainingId) return false;
+
+  const payment = await prisma.payment.findUnique({
+    where: { gatewayId: session.id },
+  });
+  if (!payment || payment.userId !== userId || payment.trainingId !== trainingId) {
+    return false;
+  }
+  if (payment.status === "COMPLETED") return false;
+  if (payment.status === "FAILED") return true;
+
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: { status: "FAILED" },
+  });
+
+  const [buyer, training] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    }),
+    prisma.trainingProgram.findUnique({
+      where: { id: trainingId },
+      select: { title: true, slug: true },
+    }),
+  ]);
+
+  if (buyer?.email && training) {
+    sendTrainingPaymentFailedEmail(
+      buyer.email,
+      buyer.name ?? "there",
+      training.title,
+      reason,
+    ).catch((err) =>
+      console.error("[fulfill] training payment failed email:", err),
+    );
+  }
+
+  return true;
+}
+
+/** payment_intent.payment_failed for training checkouts (metadata on the PI). */
+export async function notifyTrainingPaymentIntentFailed(intent: {
+  id: string;
+  metadata?: Stripe.Metadata | null;
+}) {
+  const userId = intent.metadata?.userId;
+  const trainingId = intent.metadata?.trainingId;
+  if (!userId || !trainingId) return false;
+
+  const payment = await prisma.payment.findFirst({
+    where: {
+      userId,
+      trainingId,
+      status: "PENDING",
+      gateway: "STRIPE",
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!payment) return false;
+
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: { status: "FAILED" },
+  });
+
+  const [buyer, training] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, name: true },
+    }),
+    prisma.trainingProgram.findUnique({
+      where: { id: trainingId },
+      select: { title: true },
+    }),
+  ]);
+
+  if (buyer?.email && training) {
+    sendTrainingPaymentFailedEmail(
+      buyer.email,
+      buyer.name ?? "there",
+      training.title,
+      "failed",
+    ).catch((err) =>
+      console.error("[fulfill] training PI failed email:", err),
+    );
+  }
 
   return true;
 }

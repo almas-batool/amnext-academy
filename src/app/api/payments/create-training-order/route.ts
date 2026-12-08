@@ -164,6 +164,12 @@ export async function POST(req: NextRequest) {
         chargeAmount: String(chargeAmount),
         partial: isPartial ? "1" : "0",
       },
+      payment_intent_data: {
+        metadata: {
+          userId: session.user.id,
+          trainingId: training.id,
+        },
+      },
     });
 
     await prisma.payment.create({

@@ -252,3 +252,51 @@ export async function sendTrainingEnrollmentEmail(
     `),
   });
 }
+
+/** Sent when a training Stripe Checkout payment fails or is not completed. */
+export async function sendTrainingPaymentFailedEmail(
+  email: string,
+  name: string,
+  courseTitle: string,
+  reason: "failed" | "expired" = "failed",
+) {
+  const safeName = escapeHtml(name?.trim() || "there");
+  const safeCourse = escapeHtml(courseTitle?.trim() || "your training program");
+  const retryUrl = `${getAppUrl()}/course-payment`;
+  const p = `style="color:#a0aec0;font-size:15px;line-height:1.7;margin:0 0 16px"`;
+  const intro =
+    reason === "expired"
+      ? "We noticed your checkout session for the training program below expired before payment was completed."
+      : "We were unable to complete your payment for the training program below. Your card was not charged for a successful enrollment.";
+
+  return getResend().emails.send({
+    from: FROM,
+    to: email,
+    subject: `Payment unsuccessful — ${courseTitle.trim() || "AMNEXT Academy training"}`,
+    html: emailLayout(`
+      <h2 style="color:#fff;font-size:22px;margin:0 0 12px">Payment was not completed</h2>
+      <p ${p}>Dear ${safeName},</p>
+      <p ${p}>${intro}</p>
+      <p ${p}>
+        Course: <strong style="color:#fff">${safeCourse}</strong>
+      </p>
+      <p ${p}>
+        This can happen if the payment was declined, cancelled, timed out, or could not be confirmed by the bank.
+        No training enrollment was activated for this attempt.
+      </p>
+      <p ${p}>
+        You can try again anytime with a different card or payment method. If you continue to see issues,
+        contact our team and we will help you finish enrollment.
+      </p>
+      ${btn(retryUrl, "Try payment again")}
+      <p style="color:#a0aec0;font-size:14px;line-height:1.7;margin:24px 0 0;border-top:1px solid #2a2a4a;padding-top:20px">
+        <strong style="color:#fff">Need help?</strong><br/>
+        American Nexus T<br/>
+        Phone: +1 (917) 808-7849<br/>
+        <a href="mailto:sales@amnext.tech" style="color:#818cf8">sales@amnext.tech</a>
+        /
+        <a href="https://amnext.tech" style="color:#818cf8">https://amnext.tech</a>
+      </p>
+    `),
+  });
+}

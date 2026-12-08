@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { constructWebhookEvent } from "@/lib/payments/stripe";
-import { fulfillStripeCheckout } from "@/lib/payments/fulfill-checkout";
+import {
+  fulfillStripeCheckout,
+  notifyTrainingCheckoutFailed,
+  notifyTrainingPaymentIntentFailed,
+} from "@/lib/payments/fulfill-checkout";
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -21,6 +25,12 @@ export async function POST(req: NextRequest) {
       event.type === "checkout.session.async_payment_succeeded"
     ) {
       await fulfillStripeCheckout(event.data.object);
+    } else if (event.type === "checkout.session.async_payment_failed") {
+      await notifyTrainingCheckoutFailed(event.data.object, "failed");
+    } else if (event.type === "checkout.session.expired") {
+      await notifyTrainingCheckoutFailed(event.data.object, "expired");
+    } else if (event.type === "payment_intent.payment_failed") {
+      await notifyTrainingPaymentIntentFailed(event.data.object);
     }
     return NextResponse.json({ received: true });
   } catch (error) {
