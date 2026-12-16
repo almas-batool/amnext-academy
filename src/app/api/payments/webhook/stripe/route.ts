@@ -4,8 +4,26 @@ import {
   notifyTrainingCheckoutFailed,
   notifyTrainingPaymentIntentFailed,
 } from "@/lib/payments/fulfill-checkout";
+import { prisma } from "@/lib/prisma";
+import { refundWalletFromPayment } from "@/lib/wallet";
 
 export const runtime = "nodejs";
+
+async function failCheckoutAndRefundWallet(session: { id: string; metadata?: Record<string, string> | null }, reason: "failed" | "expired") {
+  if (session.metadata?.trainingId) {
+    await notifyTrainingCheckoutFailed(session, reason);
+    return;
+  }
+  const payment = await prisma.payment.findUnique({ where: { gatewayId: session.id } });
+  if (!payment || payment.status === "COMPLETED") return;
+  if (payment.status !== "FAILED") {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: "FAILED" },
+    });
+  }
+  await refundWalletFromPayment(payment.id);
+}
 
 export async function POST(req: NextRequest) {
   const body = await req.text();
@@ -30,9 +48,9 @@ export async function POST(req: NextRequest) {
     ) {
       await fulfillStripeCheckout(event.data.object);
     } else if (event.type === "checkout.session.async_payment_failed") {
-      await notifyTrainingCheckoutFailed(event.data.object, "failed");
+      await failCheckoutAndRefundWallet(event.data.object, "failed");
     } else if (event.type === "checkout.session.expired") {
-      await notifyTrainingCheckoutFailed(event.data.object, "expired");
+      await failCheckoutAndRefundWallet(event.data.object, "expired");
     } else if (event.type === "payment_intent.payment_failed") {
       await notifyTrainingPaymentIntentFailed(event.data.object);
     }

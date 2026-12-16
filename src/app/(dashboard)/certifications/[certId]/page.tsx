@@ -244,33 +244,45 @@ export default async function CertDetailPage({
                 />
               )}
               <CardContent className="pt-6 space-y-6">
-                <div className="text-center">
-                  <div className="text-4xl font-bold">
-                    {pricing.price === 0 ? (
-                      <span className="text-emerald-400">Free</span>
-                    ) : (
-                      formatCurrency(pricing.price, "USD")
-                    )}
-                  </div>
-                  {pricing.price < pricing.listPrice && pricing.price > 0 && <p className="text-sm text-muted-foreground line-through">{formatCurrency(pricing.listPrice, "USD")}</p>}
-                  {pricing.price > 0 && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      incl. GST
-                    </p>
-                  )}
-                </div>
-
                 {isEnrolled ? (
-                  <Button
-                    asChild
-                    className="w-full"
-                    variant="gradient"
-                    size="lg"
-                  >
-                    <Link href={`/certifications/${cert.id}/learn`}>
-                      <Play className="w-4 h-4 mr-2" /> Continue Learning
-                    </Link>
-                  </Button>
+                  <>
+                    <div className="text-center">
+                      <div className="text-4xl font-bold">
+                        {pricing.price === 0 ? (
+                          <span className="text-emerald-400">Free</span>
+                        ) : (
+                          formatCurrency(pricing.price, "USD")
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      asChild
+                      className="w-full"
+                      variant="gradient"
+                      size="lg"
+                    >
+                      <Link href={`/certifications/${cert.id}/learn`}>
+                        <Play className="w-4 h-4 mr-2" /> Continue Learning
+                      </Link>
+                    </Button>
+                  </>
+                ) : pricing.price === 0 ? (
+                  <>
+                    <div className="text-center">
+                      <div className="text-4xl font-bold">
+                        <span className="text-emerald-400">Free</span>
+                      </div>
+                    </div>
+                    <EnrollButton
+                      certId={cert.id}
+                      price={pricing.price}
+                      currency="USD"
+                      certTitle={cert.title}
+                      isLoggedIn={!!session}
+                      showPrice={false}
+                      listPrice={pricing.listPrice}
+                    />
+                  </>
                 ) : (
                   <EnrollButton
                     certId={cert.id}
@@ -278,6 +290,7 @@ export default async function CertDetailPage({
                     currency="USD"
                     certTitle={cert.title}
                     isLoggedIn={!!session}
+                    listPrice={pricing.listPrice}
                   />
                 )}
 

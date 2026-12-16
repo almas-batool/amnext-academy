@@ -92,7 +92,10 @@ export function CoursePaymentCheckout({
         return;
       }
       if (json.data?.unlocked) {
-        toast({ title: "Enrolled", description: "You are enrolled in this training." });
+        toast({
+          title: "Enrolled",
+          description: "You are enrolled in this training.",
+        });
         router.refresh();
         return;
       }

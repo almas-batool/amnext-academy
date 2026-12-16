@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Eye, EyeOff, Loader2, Shield } from "lucide-react";
+import { AuthCardSkeleton } from "@/components/ui/page-skeletons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -198,13 +199,7 @@ function AdminLoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0b1220]">
-          <Loader2 className="h-6 w-6 animate-spin text-sky-400" />
-        </div>
-      }
-    >
+    <Suspense fallback={<AuthCardSkeleton dark />}>
       <AdminLoginForm />
     </Suspense>
   );

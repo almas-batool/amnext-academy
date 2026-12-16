@@ -78,7 +78,7 @@ async function main() {
         "This certification covers everything from JavaScript basics through advanced concepts. You'll write code, take quizzes, and prove your knowledge with a final certification exam.",
       category: "Web Development",
       difficulty: Difficulty.BEGINNER,
-      price: 999,
+      price: 5,
       currency: "USD",
       status: CertStatus.PUBLISHED,
       thumbnail:
@@ -283,7 +283,7 @@ const [user, posts] = await Promise.all([
         "Learn Python programming with a focus on data analysis, NumPy, Pandas, and visualization.",
       category: "Data Science",
       difficulty: Difficulty.INTERMEDIATE,
-      price: 1499,
+      price: 40,
       currency: "USD",
       status: CertStatus.PUBLISHED,
       thumbnail:
@@ -608,21 +608,21 @@ Output: 5   // 0, 1, 1, 2, 3, 5
         title: "How do Promises work in JavaScript?",
         body: "I'm learning async JavaScript and struggling with Promises. Can someone explain the concept with a real-world analogy?",
         tags: ["javascript", "async", "promises"],
-        upvotes: 15,
+        upvotes: 0,
       },
       {
         userId: student.id,
         title: "Tips for the JavaScript Fundamentals exam?",
         body: "About to take the certification exam. What topics should I focus on? Any advice from people who've passed?",
         tags: ["exam", "javascript", "tips"],
-        upvotes: 8,
+        upvotes: 0,
       },
       {
         userId: student.id,
         title: "Best resources for learning Python after this course?",
         body: "Finished the JS cert, moving to Python. What should I study next?",
         tags: ["python", "learning", "resources"],
-        upvotes: 5,
+        upvotes: 0,
       },
     ],
   });

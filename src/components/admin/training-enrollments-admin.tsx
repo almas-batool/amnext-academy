@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   CheckCircle2,
   Clock,
-  Loader2,
   RotateCcw,
   Search,
   UserRound,
@@ -14,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { TableRowsSkeleton } from "@/components/ui/page-skeletons";
 import {
   Select,
   SelectContent,
@@ -292,11 +292,7 @@ export function TrainingEnrollmentsAdmin() {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                  </td>
-                </tr>
+                <TableRowsSkeleton rows={6} cols={6} />
               ) : enrollments.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">

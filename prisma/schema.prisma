@@ -38,10 +38,62 @@ model User {
   submissions    Submission[]
   xpTransactions XPTransaction[]
   trainingEnrollments TrainingEnrollment[]
+  walletBalance       Decimal               @default(0) @db.Decimal(10, 2)
+  walletHold          Decimal               @default(0) @db.Decimal(10, 2)
+  walletTransactions  WalletTransaction[]
+  giftCardRedemptions GiftCardRedemption[]
 
   @@index([email])
   @@index([role])
   @@index([createdAt])
+}
+
+model GiftCard {
+  id              String               @id @default(cuid())
+  code            String               @unique
+  amount          Decimal              @db.Decimal(10, 2)
+  currency        String               @default("USD")
+  maxRedemptions  Int                  @default(1)
+  redemptionCount Int                  @default(0)
+  active          Boolean              @default(true)
+  expiresAt       DateTime?
+  note            String?
+  createdById     String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  redemptions     GiftCardRedemption[]
+
+  @@index([active])
+  @@index([expiresAt])
+}
+
+model GiftCardRedemption {
+  id         String   @id @default(cuid())
+  giftCardId String
+  userId     String
+  amount     Decimal  @db.Decimal(10, 2)
+  createdAt  DateTime @default(now())
+  giftCard   GiftCard @relation(fields: [giftCardId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([giftCardId, userId])
+  @@index([userId])
+}
+
+model WalletTransaction {
+  id           String                @id @default(cuid())
+  userId       String
+  type         WalletTransactionType
+  amount       Decimal               @db.Decimal(10, 2)
+  balanceAfter Decimal               @db.Decimal(10, 2)
+  giftCardId   String?
+  paymentId    String?
+  note         String?
+  createdAt    DateTime              @default(now())
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([paymentId])
 }
 
 model Profile {
@@ -541,6 +593,14 @@ enum PaymentStatus {
 enum PaymentGateway {
   RAZORPAY
   STRIPE
+  WALLET
+}
+
+enum WalletTransactionType {
+  GIFT_CARD_CREDIT
+  PURCHASE_DEBIT
+  PURCHASE_REFUND
+  ADMIN_ADJUST
 }
 
 enum SubmissionStatus {

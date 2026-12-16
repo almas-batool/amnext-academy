@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { nanoid } from "nanoid";
 import Stripe from "stripe";
 import { resolveTrainingSlug } from "@/config/training-programs";
 import { getAuthSession } from "@/lib/auth";
@@ -67,7 +68,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Free training — enroll immediately (no Stripe).
     if (listPrice === 0) {
       await prisma.trainingEnrollment.create({
         data: {
@@ -94,6 +94,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const stripeAmount = chargeAmount;
+    const isPartial = chargeAmount + 0.001 < balance.remaining || paidSoFar > 0;
+
     const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim();
     if (
       !stripeSecretKey ||
@@ -105,7 +108,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const amountCents = Math.round(chargeAmount * 100);
+    const amountCents = Math.round(stripeAmount * 100);
     if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
       return NextResponse.json({ error: "This training has an invalid price." }, { status: 400 });
     }
@@ -125,75 +128,92 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const stripe = new Stripe(stripeSecretKey, {
-      apiVersion: "2025-03-31.basil" as any,
-      timeout: 20_000,
-      maxNetworkRetries: 2,
-    });
-
-    const isPartial = chargeAmount + 0.001 < balance.remaining || paidSoFar > 0;
-    const productName = isPartial
-      ? `${training.title} (payment toward tuition)`
-      : training.title;
-
-    const cancelUrl = `${baseUrl.origin}/course-payment/?course=${encodeURIComponent(training.slug)}&actual=${listPrice}`;
-
-    const sessionCheckout = await stripe.checkout.sessions.create({
-      mode: "payment",
-      managed_payments: { enabled: true },
-      customer_email: session.user.email || undefined,
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "usd",
-            unit_amount: amountCents,
-            product_data: {
-              name: productName,
-              description: training.headline || undefined,
-              tax_code: "txcd_10000000",
-            },
-          },
-        },
-      ],
-      success_url: `${baseUrl.origin}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl,
-      metadata: {
-        userId: session.user.id,
-        trainingId: training.id,
-        listPrice: String(listPrice),
-        chargeAmount: String(chargeAmount),
-        partial: isPartial ? "1" : "0",
-      },
-      payment_intent_data: {
-        metadata: {
-          userId: session.user.id,
-          trainingId: training.id,
-        },
-      },
-    });
-
-    await prisma.payment.create({
+    const payment = await prisma.payment.create({
       data: {
         userId: session.user.id,
         trainingId: training.id,
         gateway: "STRIPE",
-        gatewayId: sessionCheckout.id,
-        amount: chargeAmount,
+        gatewayId: `pending_${nanoid(16)}`,
+        amount: stripeAmount,
         currency: "USD",
         status: "PENDING",
         metadata: {
           listPrice,
           chargeAmount,
+          walletApplied: 0,
           paidSoFar,
           remainingBefore: balance.remaining,
           slug: training.slug,
           partial: isPartial,
+          enrollmentEmailSent: false,
         },
       },
     });
 
-    return NextResponse.json({ data: { checkoutUrl: sessionCheckout.url } });
+    try {
+      const stripe = new Stripe(stripeSecretKey, {
+        apiVersion: "2025-03-31.basil" as any,
+        timeout: 20_000,
+        maxNetworkRetries: 2,
+      });
+
+      const productName = isPartial
+        ? `${training.title} (payment toward tuition)`
+        : training.title;
+
+      const sessionCheckout = await stripe.checkout.sessions.create({
+        mode: "payment",
+        managed_payments: { enabled: true },
+        customer_email: session.user.email || undefined,
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: "usd",
+              unit_amount: amountCents,
+              product_data: {
+                name: productName,
+                description: training.headline || undefined,
+                tax_code: "txcd_10000000",
+              },
+            },
+          },
+        ],
+        success_url: `${baseUrl.origin}/payments/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl.origin}/course-payment/?course=${encodeURIComponent(training.slug)}&actual=${listPrice}`,
+        metadata: {
+          userId: session.user.id,
+          trainingId: training.id,
+          listPrice: String(listPrice),
+          chargeAmount: String(chargeAmount),
+          partial: isPartial ? "1" : "0",
+        },
+        payment_intent_data: {
+          metadata: {
+            userId: session.user.id,
+            trainingId: training.id,
+          },
+        },
+      });
+
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: { gatewayId: sessionCheckout.id },
+      });
+
+      return NextResponse.json({
+        data: {
+          checkoutUrl: sessionCheckout.url,
+          stripeAmount,
+        },
+      });
+    } catch (error) {
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: { status: "FAILED" },
+      });
+      throw error;
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown Stripe error";
     console.error("Training Stripe checkout error:", message);

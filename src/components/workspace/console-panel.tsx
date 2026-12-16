@@ -119,7 +119,11 @@ export function ConsolePanel({ output, loading = false }: Props) {
 
       <div className="flex-1 overflow-auto p-4 font-mono text-sm">
         {loading ? (
-          <p className="text-muted-foreground">Running...</p>
+          <div className="space-y-2">
+            <div className="h-3 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-3/4 animate-pulse rounded bg-muted" />
+          </div>
         ) : !output ? (
           <div className="h-full flex flex-col items-center justify-center text-muted-foreground">
             <Terminal className="h-10 w-10 mb-3 opacity-40" />

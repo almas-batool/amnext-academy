@@ -8,22 +8,12 @@ import { uploadToR2 } from "@/lib/services/storage.service";
 import { nanoid } from "nanoid";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
-const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB after client compress (source can be larger)
 
 export async function POST(req: NextRequest) {
   const session = await getAuthSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  if (!process.env.R2_ACCOUNT_ID || !process.env.R2_PUBLIC_URL) {
-    return NextResponse.json(
-      {
-        error:
-          "Image storage is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, and R2_PUBLIC_URL.",
-      },
-      { status: 503 },
-    );
   }
 
   let form: FormData;
@@ -47,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   if (file.size > MAX_BYTES) {
     return NextResponse.json(
-      { error: "Image must be 2 MB or smaller" },
+      { error: "Image must be 5 MB or smaller after optimization" },
       { status: 400 },
     );
   }
@@ -70,7 +60,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("[profile/avatar] upload failed", error);
     return NextResponse.json(
-      { error: "Failed to upload image. Check R2 credentials." },
+      { error: "Failed to upload image. Check storage configuration." },
       { status: 502 },
     );
   }

@@ -6,6 +6,7 @@ import { useRef } from "react";
 import Editor, { OnMount } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
 
+import { EditorSkeleton } from "@/components/ui/page-skeletons";
 import { SupportedLanguage, EditorTheme } from "./editor-types";
 
 interface Props {
@@ -62,11 +63,7 @@ export function CodeEditor({
       value={value}
       onMount={handleMount}
       onChange={(v) => onChange(v ?? "")}
-      loading={
-        <div className="h-full flex items-center justify-center text-muted-foreground">
-          Loading editor...
-        </div>
-      }
+      loading={<EditorSkeleton />}
       options={{
         fontSize,
 

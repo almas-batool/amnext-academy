@@ -6,7 +6,7 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Bell, Search, Moon, Sun, Zap, LogOut, User, Settings } from "lucide-react";
+import { Bell, Search, Moon, Sun, Zap, LogOut, User, Settings, Menu } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
-export function TopNav() {
+type TopNavProps = {
+  onMenuClick?: () => void;
+};
+
+export function TopNav({ onMenuClick }: TopNavProps) {
   const { data: session } = useSession();
   const { resolvedTheme, setTheme } = useTheme();
   const [themeReady, setThemeReady] = useState(false);
@@ -50,16 +54,29 @@ export function TopNav() {
   }
 
   return (
-    <header className="h-16 border-b border-border bg-card flex items-center gap-4 px-6 shrink-0">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card px-3 sm:gap-4 sm:px-6">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="shrink-0 md:hidden"
+        aria-label="Open navigation menu"
+        title="Open menu"
+        onClick={onMenuClick}
+      >
+        <Menu className="h-5 w-5" />
+      </Button>
+
       {/* Search */}
-      <form onSubmit={handleSearch} className="flex-1 max-w-md">
+      <form onSubmit={handleSearch} className="min-w-0 flex-1 max-w-md">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Search certifications…"
-            className="pl-9 bg-background h-9"
+            aria-label="Search certifications"
+            className="h-9 bg-background pl-9"
           />
         </div>
       </form>

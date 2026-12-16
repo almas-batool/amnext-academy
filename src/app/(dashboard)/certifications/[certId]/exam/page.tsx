@@ -15,6 +15,7 @@ import { Button }   from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge }    from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { ExamPageSkeleton } from "@/components/ui/page-skeletons";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -146,11 +147,7 @@ export default function ExamPage() {
 
   // ── Loading ──────────────────────────────────────────────────
   if (isLoading || !certData) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <ExamPageSkeleton />;
   }
 
   if (!examAssessment) {

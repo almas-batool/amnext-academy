@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { WalletApplyToggle } from "@/components/wallet/wallet-apply-toggle";
 
 type Plan = {
   slug: string; name: string; price: number; currency: string;
@@ -24,6 +26,7 @@ export function PricingSection() {
   const [currentPlan, setCurrentPlan] = useState<string | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [useWallet, setUseWallet] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
 
@@ -43,10 +46,18 @@ export function PricingSection() {
     setLoadingPlan(slug); setError("");
     try {
       const response = await fetch("/api/payments/create-plan-order", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }),
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, useWallet }),
       });
       const json = await response.json();
       if (!response.ok) throw new Error(json.error || "Unable to start checkout");
+      if (json.data?.unlocked) {
+        router.refresh();
+        setCurrentPlan(slug);
+        setLoadingPlan(null);
+        return;
+      }
       if (json.data.checkoutUrl) window.location.assign(json.data.checkoutUrl);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to start checkout");
@@ -64,7 +75,27 @@ export function PricingSection() {
           </p>
         </div>
         {error && <p role="alert" className="mb-5 text-center text-sm text-red-400">{error}</p>}
-        {!plans.length && !error ? <p className="text-center text-muted-foreground">Loading plans…</p> : (
+        {session ? (
+          <div className="mx-auto mb-8 max-w-md">
+            <WalletApplyToggle enabled={useWallet} onEnabledChange={setUseWallet} />
+          </div>
+        ) : null}
+        {!plans.length && !error ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="space-y-4 rounded-2xl border border-border bg-card p-6">
+                <Skeleton className="h-6 w-28" />
+                <Skeleton className="h-10 w-24" />
+                <div className="space-y-3 py-4">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </div>
+        ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             {plans.map((plan, index) => {
               const active = plan.slug === currentPlan;

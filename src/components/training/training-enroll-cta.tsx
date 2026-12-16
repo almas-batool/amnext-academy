@@ -42,6 +42,12 @@ export function TrainingEnrollCta({
   const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(false);
   const callbackPath = returnPath ?? `/training/${slug}`;
+  const priceLabel =
+    typeof price === "number" && Number.isFinite(price)
+      ? price === 0
+        ? "Free"
+        : formatCurrency(price, currency)
+      : null;
 
   async function handleEnroll() {
     if (!isLoggedIn) {
@@ -92,13 +98,6 @@ export function TrainingEnrollCta({
       setLoading(false);
     }
   }
-
-  const priceLabel =
-    typeof price === "number" && Number.isFinite(price)
-      ? price === 0
-        ? "Free"
-        : formatCurrency(price, currency)
-      : null;
 
   if (enrolled) {
     return (

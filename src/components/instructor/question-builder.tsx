@@ -23,6 +23,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ListSkeleton } from "@/components/ui/page-skeletons";
 import { useToast } from "@/hooks/use-toast";
 
 const QUESTION_TYPES = [
@@ -91,7 +92,7 @@ export function QuestionBuilder({ certId }: Props) {
       </div>
 
       {isLoading ? (
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+        <ListSkeleton count={3} rowClassName="h-20 w-full rounded-xl" />
       ) : assessments.length === 0 ? (
         <p className="text-sm text-muted-foreground py-6 text-center">
           No assessments yet. Create your first quiz or certification exam.
@@ -212,7 +213,7 @@ function QuestionList({ assessmentId }: { assessmentId: string }) {
       </div>
 
       {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <ListSkeleton count={3} rowClassName="h-12 w-full rounded-lg" />
       ) : questions.length === 0 ? (
         <p className="text-xs text-muted-foreground text-center py-4">No questions yet</p>
       ) : (

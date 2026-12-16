@@ -23,7 +23,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { ProfilePageSkeleton } from "@/components/ui/page-skeletons";
 import { useToast } from "@/hooks/use-toast";
+import { avatarSourceLimitBytes, compressAvatarImage } from "@/lib/image-compress";
 import { getLevelFromXP, formatDate } from "@/lib/utils";
 import { BADGES } from "@/config/constants";
 
@@ -34,7 +36,7 @@ const profileSchema = z.object({
 type ProfileForm = z.infer<typeof profileSchema>;
 
 const AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_SOURCE_MAX_BYTES = avatarSourceLimitBytes();
 
 export default function ProfilePage() {
   const { update } = useSession();
@@ -96,10 +98,10 @@ export default function ProfilePage() {
       });
       return;
     }
-    if (file.size > AVATAR_MAX_BYTES) {
+    if (file.size > AVATAR_SOURCE_MAX_BYTES) {
       toast({
         title: "Image too large",
-        description: "Keep the profile photo under 2 MB.",
+        description: "Keep the original photo under 20 MB.",
         variant: "destructive",
       });
       return;
@@ -110,8 +112,9 @@ export default function ProfilePage() {
     setUploadingAvatar(true);
 
     try {
+      const optimized = await compressAvatarImage(file);
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", optimized);
       const res = await fetch("/api/profile/avatar", { method: "POST", body });
       const json = await res.json();
       if (!res.ok) {
@@ -147,12 +150,7 @@ export default function ProfilePage() {
     .slice(0, 2);
 
   if (isLoading) {
-    return (
-      <div className="max-w-4xl space-y-6 animate-pulse">
-        <div className="h-8 w-48 bg-muted rounded" />
-        <div className="h-64 bg-muted rounded-xl" />
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   return (
@@ -195,7 +193,7 @@ export default function ProfilePage() {
                 </button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Click the camera to upload a photo (JPEG/PNG/WebP, max 2 MB).
+                Click the camera to upload a photo (JPEG/PNG/WebP/GIF). Large photos are resized automatically.
               </p>
               <div>
                 <p className="font-bold text-lg">{user?.name ?? "User"}</p>

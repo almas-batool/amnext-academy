@@ -34,6 +34,7 @@ export default function CommunityPage() {
   const [search, setSearch]       = useState("");
   const [sort,   setSort]         = useState<"latest" | "top">("latest");
   const [showNew, setShowNew]     = useState(false);
+  const [likingId, setLikingId]   = useState<string | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["posts", search, sort],
@@ -105,30 +106,99 @@ export default function CommunityPage() {
       ) : (
         <div className="space-y-3">
           {posts.map((post: any) => (
-            <Link key={post.id} href={`/community/${post.id}`}>
-              <Card className="hover:border-primary/40 transition-colors cursor-pointer">
-                <CardContent className="py-4 flex gap-4">
-                  <div className="flex flex-col items-center gap-1 text-center shrink-0 w-10">
-                    <ThumbsUp className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">{post.upvotes}</span>
+            <Card
+              key={post.id}
+              className="cursor-pointer transition-colors hover:border-primary/40"
+            >
+              <CardContent className="flex gap-4 py-4">
+                <button
+                  type="button"
+                  disabled={likingId === post.id}
+                  className={`flex w-10 shrink-0 flex-col items-center gap-1 text-center hover:text-primary disabled:opacity-60 ${
+                    post.viewerVoted ? "text-primary" : "text-muted-foreground"
+                  }`}
+                  title={post.viewerVoted ? "Unlike" : "Like post"}
+                  onClick={async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (likingId) return;
+                    setLikingId(post.id);
+                    try {
+                      const res = await fetch(`/api/community/posts/${post.id}/vote`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ value: 1 }),
+                      });
+                      const text = await res.text();
+                      let json: any = null;
+                      try {
+                        json = text ? JSON.parse(text) : null;
+                      } catch {
+                        json = null;
+                      }
+                      if (!res.ok) {
+                        toast({
+                          title: "Error",
+                          description: json?.error || "Sign in to like posts",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
+                      qc.setQueryData(["posts", search, sort], (old: any) => {
+                        if (!old?.items) return old;
+                        return {
+                          ...old,
+                          items: old.items.map((item: any) =>
+                            item.id === post.id
+                              ? {
+                                  ...item,
+                                  upvotes: json?.data?.upvotes ?? item.upvotes,
+                                  viewerVoted: Boolean(json?.data?.voted),
+                                }
+                              : item,
+                          ),
+                        };
+                      });
+                    } catch {
+                      toast({
+                        title: "Error",
+                        description: "Unable to update like. Try again.",
+                        variant: "destructive",
+                      });
+                    } finally {
+                      setLikingId(null);
+                    }
+                  }}
+                >
+                  {likingId === post.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ThumbsUp
+                      className={`h-4 w-4 ${post.viewerVoted ? "fill-current" : ""}`}
+                    />
+                  )}
+                  <span className="text-sm font-medium">{post.upvotes ?? 0}</span>
+                </button>
+                <Link href={`/community/${post.id}`} className="min-w-0 flex-1">
+                  <h3 className="line-clamp-1 font-medium transition-colors hover:text-primary">
+                    {post.title}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{post.body}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                    <span>{post.user?.name ?? "Anonymous"}</span>
+                    <span>{formatRelativeTime(post.createdAt)}</span>
+                    <span className="flex items-center gap-1">
+                      <MessageSquare className="h-3 w-3" /> {post._count?.replies ?? 0}
+                    </span>
+                    {(post.tags ?? []).slice(0, 3).map((t: string) => (
+                      <Badge key={t} variant="outline" className="text-[10px]">
+                        {t}
+                      </Badge>
+                    ))}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-medium hover:text-primary transition-colors line-clamp-1">{post.title}</h3>
-                    <p className="text-sm text-muted-foreground line-clamp-1 mt-0.5">{post.body}</p>
-                    <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground flex-wrap">
-                      <span>{post.user?.name ?? "Anonymous"}</span>
-                      <span>{formatRelativeTime(post.createdAt)}</span>
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="w-3 h-3" /> {post._count?.replies ?? 0}
-                      </span>
-                      {(post.tags ?? []).slice(0, 3).map((t: string) => (
-                        <Badge key={t} variant="outline" className="text-[10px]">{t}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
+                </Link>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}

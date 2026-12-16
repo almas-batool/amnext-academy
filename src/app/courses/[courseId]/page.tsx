@@ -170,14 +170,28 @@ export default async function CourseDetailPage({ params }: { params: { courseId:
                   {course.thumbnail && <img src={course.thumbnail} alt={course.title} className="h-full w-full object-cover" />}
                 </div>
                 <div className="space-y-6 p-6">
-                  <div>
-                    <p className="text-sm text-muted-foreground">One-time enrollment</p>
-                    <p className="mt-1 text-4xl font-bold">{pricing.price === 0 ? <span className="text-emerald-400">Free</span> : formatCurrency(pricing.price, "USD")}</p>
-                    {pricing.price < pricing.listPrice && pricing.price > 0 && <p className="text-sm text-muted-foreground line-through">{formatCurrency(pricing.listPrice, "USD")}</p>}
-                  </div>
                   {hasFullAccess ? (
-                    <Button asChild variant="gradient" size="lg" className="w-full"><Link href={`/certifications/${course.id}/learn`}><Play className="mr-2 h-4 w-4" />Continue learning</Link></Button>
-                  ) : <EnrollButton certId={course.id} price={pricing.price} currency="USD" certTitle={course.title} isLoggedIn={!!session} />}
+                    <>
+                      <div>
+                        <p className="text-sm text-muted-foreground">One-time enrollment</p>
+                        <p className="mt-1 text-4xl font-bold">{pricing.price === 0 ? <span className="text-emerald-400">Free</span> : formatCurrency(pricing.price, "USD")}</p>
+                      </div>
+                      <Button asChild variant="gradient" size="lg" className="w-full"><Link href={`/certifications/${course.id}/learn`}><Play className="mr-2 h-4 w-4" />Continue learning</Link></Button>
+                    </>
+                  ) : pricing.price === 0 ? (
+                    <>
+                      <div>
+                        <p className="text-sm text-muted-foreground">One-time enrollment</p>
+                        <p className="mt-1 text-4xl font-bold"><span className="text-emerald-400">Free</span></p>
+                      </div>
+                      <EnrollButton certId={course.id} price={pricing.price} currency="USD" certTitle={course.title} isLoggedIn={!!session} showPrice={false} listPrice={pricing.listPrice} />
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm text-muted-foreground">One-time enrollment</p>
+                      <EnrollButton certId={course.id} price={pricing.price} currency="USD" certTitle={course.title} isLoggedIn={!!session} listPrice={pricing.listPrice} />
+                    </>
+                  )}
                   <Separator />
                   <div className="space-y-3 text-sm text-muted-foreground">
                     <p><BookOpen className="mr-2 inline h-4 w-4" />{course.chapters.length} complete chapters</p>

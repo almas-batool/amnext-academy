@@ -1,21 +1,11 @@
 // src/app/(admin)/layout.tsx
-import { redirect }      from "next/navigation";
+import { redirect } from "next/navigation";
 import { getAuthSession } from "@/lib/auth";
-import { Sidebar }  from "@/components/layout/sidebar";
-import { TopNav }   from "@/components/layout/topnav";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getAuthSession();
   if (!session) redirect("/admin/login");
   if (session.user.role !== "ADMIN") redirect("/dashboard");
-  return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar />
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
-        <TopNav />
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
-      </div>
-    </div>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }
-

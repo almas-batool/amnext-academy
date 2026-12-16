@@ -17,6 +17,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AuthCardSkeleton } from "@/components/ui/page-skeletons";
 import {
   Card,
   CardContent,
@@ -245,13 +246,7 @@ function LoginContent() {
 }
 export default function LoginPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin" />
-        </div>
-      }
-    >
+    <Suspense fallback={<AuthCardSkeleton />}>
       <LoginContent />
     </Suspense>
   );

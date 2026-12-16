@@ -5,6 +5,10 @@ import {
   sendTrainingEnrollmentEmail,
   sendTrainingPaymentFailedEmail,
 } from "@/lib/services/email.service";
+import {
+  captureWalletFromPayment,
+  releaseWalletFromPayment,
+} from "@/lib/wallet";
 
 type CheckoutSession = Pick<
   Stripe.Checkout.Session,
@@ -144,7 +148,11 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     const listPrice = roundUsd(
       Number(paymentMeta.listPrice ?? training?.price),
     );
-    const chargeAmount = roundUsd(Number(payment.amount));
+    const walletApplied = roundUsd(Number(paymentMeta.walletApplied ?? 0));
+    const stripePaid = roundUsd(Number(payment.amount));
+    const chargeAmount = roundUsd(
+      Number(paymentMeta.chargeAmount ?? stripePaid + walletApplied),
+    );
     const catalogPrice = roundUsd(Number(training?.price));
     if (
       !training ||
@@ -167,6 +175,11 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
         where: { id: payment.id },
         data: { status: "COMPLETED" },
       });
+      await captureWalletFromPayment(
+        tx,
+        payment.id,
+        `Wallet credit toward ${training.title}`,
+      );
 
       const existing = await tx.trainingEnrollment.findUnique({
         where: { userId_trainingId: { userId, trainingId } },
@@ -214,10 +227,20 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
 
   if (planId) {
     const plan = await prisma.membershipPlan.findUnique({ where: { id: planId }, select: { id: true } });
-    const metadata = payment.metadata as { listPrice?: number | string } | null;
-    if (!plan || Number(metadata?.listPrice) !== Number(payment.amount)) return false;
+    const metadata = payment.metadata as {
+      listPrice?: number | string;
+      chargeAmount?: number | string;
+      walletApplied?: number | string;
+    } | null;
+    const walletApplied = roundUsd(Number(metadata?.walletApplied ?? 0));
+    const chargeAmount = roundUsd(
+      Number(metadata?.chargeAmount ?? Number(payment.amount) + walletApplied),
+    );
+    const listPrice = roundUsd(Number(metadata?.listPrice ?? chargeAmount));
+    if (!plan || listPrice !== chargeAmount) return false;
     await prisma.$transaction(async (tx) => {
       await tx.payment.update({ where: { id: payment.id }, data: { status: "COMPLETED" } });
+      await captureWalletFromPayment(tx, payment.id, "Wallet credit toward membership plan");
       await tx.planEnrollment.updateMany({ where: { userId, active: true, planId: { not: planId } }, data: { active: false } });
       await tx.planEnrollment.upsert({
         where: { userId_planId: { userId, planId } },
@@ -234,19 +257,37 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
     where: { id: certId },
     select: { price: true },
   });
-  const metadata = payment.metadata as { listPrice?: number | string } | null;
-  const originalPrice = Number(metadata?.listPrice ?? payment.amount);
-  if (!certification || Number(certification.price) !== originalPrice) return false;
+  const metadata = payment.metadata as {
+    listPrice?: number | string;
+    chargeAmount?: number | string;
+    walletApplied?: number | string;
+    offerId?: string | null;
+  } | null;
+  const walletApplied = roundUsd(Number(metadata?.walletApplied ?? 0));
+  const chargeAmount = roundUsd(
+    Number(metadata?.chargeAmount ?? Number(payment.amount) + walletApplied),
+  );
+  const originalPrice = roundUsd(Number(metadata?.listPrice ?? chargeAmount));
+  if (!certification || roundUsd(Number(certification.price)) !== originalPrice) return false;
 
   await prisma.$transaction(async (tx) => {
     await tx.payment.update({
       where: { id: payment.id },
       data: { status: "COMPLETED" },
     });
+    await captureWalletFromPayment(tx, payment.id, "Wallet credit toward certification");
     await tx.enrollment.upsert({
       where: { userId_certId: { userId, certId } },
-      create: { userId, certId, paidAmount: payment.amount },
-      update: { paidAmount: payment.amount, offerId: null },
+      create: {
+        userId,
+        certId,
+        paidAmount: chargeAmount,
+        offerId: metadata?.offerId ?? null,
+      },
+      update: {
+        paidAmount: chargeAmount,
+        offerId: metadata?.offerId ?? null,
+      },
     });
   });
 
@@ -327,6 +368,12 @@ export async function notifyTrainingCheckoutFailed(
       where: { id: payment.id },
       data: { status: "FAILED" },
     });
+  }
+
+  try {
+    await releaseWalletFromPayment(payment.id);
+  } catch (err) {
+    console.error("[fulfill] wallet refund failed:", err);
   }
 
   if (alreadyEmailed) return true;

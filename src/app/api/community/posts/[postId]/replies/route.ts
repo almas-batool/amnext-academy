@@ -9,14 +9,24 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: { postId: string } }
 ) {
+  const session = await getAuthSession();
+
   const post = await prisma.communityPost.findUnique({
-    where:   { id: params.postId },
+    where: { id: params.postId },
     include: {
-      user:    { select: { name: true, image: true, role: true } },
+      user: { select: { id: true, name: true, image: true, role: true } },
       replies: {
-        include: { user: { select: { name: true, image: true, role: true } } },
+        include: { user: { select: { id: true, name: true, image: true, role: true } } },
         orderBy: [{ accepted: "desc" }, { upvotes: "desc" }, { createdAt: "asc" }],
       },
+      _count: { select: { votes: true, replies: true } },
+      votes: session?.user?.id
+        ? {
+            where: { userId: session.user.id, value: 1 },
+            select: { value: true },
+            take: 1,
+          }
+        : false,
     },
   });
 
@@ -27,7 +37,17 @@ export async function GET(
     .update({ where: { id: params.postId }, data: { views: { increment: 1 } } })
     .catch(() => {});
 
-  return NextResponse.json({ data: post });
+  const { votes, ...rest } = post as typeof post & {
+    votes?: { value: number }[];
+  };
+
+  return NextResponse.json({
+    data: {
+      ...rest,
+      upvotes: rest._count.votes,
+      viewerVoted: Array.isArray(votes) && votes.length > 0,
+    },
+  });
 }
 
 export async function POST(
@@ -41,8 +61,8 @@ export async function POST(
   if (!body?.trim()) return NextResponse.json({ error: "Body required" }, { status: 400 });
 
   const reply = await prisma.communityReply.create({
-    data:    { postId: params.postId, userId: session.user.id, body },
-    include: { user: { select: { name: true, image: true, role: true } } },
+    data: { postId: params.postId, userId: session.user.id, body },
+    include: { user: { select: { id: true, name: true, image: true, role: true } } },
   });
 
   return NextResponse.json({ data: reply }, { status: 201 });
