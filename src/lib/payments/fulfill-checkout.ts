@@ -294,10 +294,15 @@ export async function fulfillStripeCheckout(session: CheckoutSession) {
   return true;
 }
 
-type FailedCheckoutSession = Pick<
-  Stripe.Checkout.Session,
-  "id" | "metadata" | "customer_email" | "customer_details"
->;
+export type FailedCheckoutSession = {
+  id: string;
+  metadata?: Stripe.Metadata | Record<string, string> | null;
+  customer_email?: string | null;
+  customer_details?: {
+    email?: string | null;
+    name?: string | null;
+  } | null;
+};
 
 async function sendFailedTrainingMail(opts: {
   userId: string;

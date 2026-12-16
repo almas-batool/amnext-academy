@@ -3,13 +3,17 @@ import {
   fulfillStripeCheckout,
   notifyTrainingCheckoutFailed,
   notifyTrainingPaymentIntentFailed,
+  type FailedCheckoutSession,
 } from "@/lib/payments/fulfill-checkout";
 import { prisma } from "@/lib/prisma";
 import { refundWalletFromPayment } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 
-async function failCheckoutAndRefundWallet(session: { id: string; metadata?: Record<string, string> | null }, reason: "failed" | "expired") {
+async function failCheckoutAndRefundWallet(
+  session: FailedCheckoutSession,
+  reason: "failed" | "expired",
+) {
   if (session.metadata?.trainingId) {
     await notifyTrainingCheckoutFailed(session, reason);
     return;

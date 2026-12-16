@@ -4,12 +4,13 @@ import {
   fulfillStripeCheckout,
   notifyTrainingCheckoutFailed,
   notifyTrainingPaymentIntentFailed,
+  type FailedCheckoutSession,
 } from "@/lib/payments/fulfill-checkout";
 import { prisma } from "@/lib/prisma";
 import { refundWalletFromPayment } from "@/lib/wallet";
 
 async function failCheckoutAndRefundWallet(
-  session: { id: string; metadata?: Record<string, string> | null },
+  session: FailedCheckoutSession,
   reason: "failed" | "expired",
 ) {
   if (session.metadata?.trainingId) {
