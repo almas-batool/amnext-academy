@@ -28,6 +28,7 @@ import {
   Wallet,
   Gift,
   DollarSign,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect, useState } from "react";
@@ -45,8 +46,10 @@ const NAV_STUDENT = [
   { href: "/community", label: "Community", icon: Users2 },
   { href: "/certificates", label: "My Certificates", icon: Award },
   { href: "/wallet", label: "Wallet", icon: Wallet },
+  { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/achievements", label: "Achievements", icon: Trophy },
   { href: "/profile", label: "Profile", icon: User },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 const NAV_INSTRUCTOR = [

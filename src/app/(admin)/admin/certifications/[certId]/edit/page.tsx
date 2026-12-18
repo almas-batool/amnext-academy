@@ -1,9 +1,10 @@
-export default function EditCertificationPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">Edit Certification</h1>
+import { redirect } from "next/navigation";
 
-      <p className="text-muted-foreground">Edit page coming soon...</p>
-    </div>
-  );
+interface Props {
+  params: { certId: string };
+}
+
+/** Admin edit uses the existing instructor course editor. */
+export default function EditCertificationPage({ params }: Props) {
+  redirect(`/instructor/${params.certId}/edit`);
 }

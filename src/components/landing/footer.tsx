@@ -16,7 +16,7 @@ export function LandingFooter() {
           </div>
           {[
             { title: "Platform",  links: [{ href: "/courses", label: "Courses" }, { href: "/coding", label: "Coding Practice" }, { href: "/community", label: "Community" }] },
-            { title: "Company",   links: [{ href: "/about", label: "About" }, { href: "/blog", label: "Blog" }, { href: "/careers", label: "Careers" }] },
+            { title: "Company",   links: [{ href: "/courses", label: "Courses" }, { href: "/pricing", label: "Pricing" }, { href: "/training", label: "Trainings" }] },
             { title: "Legal",     links: [{ href: "/privacy", label: "Privacy Policy" }, { href: "/terms", label: "Terms & Conditions" }, { href: "/refunds", label: "Refund Policy" }] },
           ].map(col => (
             <div key={col.title}>

@@ -27,6 +27,19 @@ export async function POST(req: NextRequest) {
   }
 
   const result = await awardXP(session.user.id, reason, meta);
+
+  // Keep enrollment progress in sync when a chapter is marked read
+  if (reason === "chapter_read" && meta?.certId && meta?.chapterId) {
+    const { syncEnrollmentProgressFromChapters } = await import(
+      "@/lib/services/enrollment-progress"
+    );
+    const progress = await syncEnrollmentProgressFromChapters(
+      session.user.id,
+      String(meta.certId),
+    );
+    return NextResponse.json({ data: { ...result, progress } });
+  }
+
   return NextResponse.json({ data: result });
 }
 
@@ -35,7 +48,15 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { prisma } = await import("@/lib/prisma");
-  const profile    = await prisma.profile.findUnique({ where: { userId: session.user.id } });
-  return NextResponse.json({ data: profile });
+  const [profile, recentXp] = await Promise.all([
+    prisma.profile.findUnique({ where: { userId: session.user.id } }),
+    prisma.xPTransaction.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      select: { id: true, points: true, reason: true, metadata: true, createdAt: true },
+    }),
+  ]);
+  return NextResponse.json({ data: { ...profile, recentXp } });
 }
 

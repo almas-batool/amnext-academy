@@ -264,30 +264,44 @@ export default function ExamPage() {
   const answered = answers[q?.id ?? ""];
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="font-semibold">{exam?.title}</p>
-          <p className="text-sm text-muted-foreground">
-            Q {current + 1} of {questions.length} ·{" "}
-            {Object.keys(answers).length} answered
-          </p>
+    <div className="mx-auto max-w-3xl space-y-4 pb-28 md:space-y-6 md:pb-6">
+      {/* Mobile sticky chrome */}
+      <div className="sticky top-0 z-20 -mx-3 border-b border-border bg-background/95 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:-mx-0 sm:rounded-xl sm:border md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold md:text-base">{exam?.title}</p>
+            <p className="text-xs text-muted-foreground md:text-sm">
+              Q {current + 1}/{questions.length} · {Object.keys(answers).length} answered
+            </p>
+          </div>
+          <div
+            className={cn(
+              "flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 font-mono text-base font-bold md:gap-2 md:px-4 md:text-lg",
+              timeLeft < 120
+                ? "animate-pulse border-red-500/50 bg-red-500/10 text-red-400"
+                : "border-border bg-card",
+            )}
+          >
+            <Clock className="h-4 w-4" />
+            {mm}:{ss}
+          </div>
         </div>
-        <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-mono font-bold text-lg ${timeLeft < 120 ? "border-red-500/50 bg-red-500/10 text-red-400 animate-pulse" : "border-border"}`}>
-          <Clock className="w-4 h-4" />
-          {mm}:{ss}
-        </div>
+        <Progress value={pct} className="mt-3 h-1.5" />
+        {warnings > 0 && (
+          <div className="mt-2 flex items-center gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-400 md:text-sm">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            {warnings}/3 tab-switch warnings
+          </div>
+        )}
       </div>
-
-      {/* Progress */}
-      <Progress value={pct} className="h-1.5" />
 
       {/* Question */}
       <Card>
-        <CardContent className="pt-6 space-y-5">
+        <CardContent className="space-y-5 pt-6">
           <div className="flex items-start gap-3">
-            <Badge variant="outline" className="shrink-0 mt-0.5">Q{current + 1}</Badge>
+            <Badge variant="outline" className="mt-0.5 shrink-0">
+              Q{current + 1}
+            </Badge>
             <div className="space-y-1">
               <p className="font-medium leading-relaxed">{q?.body}</p>
               {isMulti && (
@@ -306,18 +320,20 @@ export default function ExamPage() {
                   key={opt.value}
                   onClick={() => selectAnswer(q.id, opt.value, isMulti)}
                   className={cn(
-                    "w-full text-left px-4 py-3 rounded-lg border text-sm transition-all",
+                    "w-full rounded-lg border px-4 py-3.5 text-left text-sm transition-all active:scale-[0.99] md:py-3",
                     sel
                       ? "border-primary bg-primary/10 text-foreground"
-                      : "border-border hover:border-primary/40 hover:bg-muted/50"
+                      : "border-border hover:border-primary/40 hover:bg-muted/50",
                   )}
                 >
-                  <span className={cn(
-                    "inline-flex items-center justify-center w-5 h-5 rounded mr-3 border text-xs font-medium",
-                    sel
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-muted-foreground/40"
-                  )}>
+                  <span
+                    className={cn(
+                      "mr-3 inline-flex h-5 w-5 items-center justify-center rounded border text-xs font-medium",
+                      sel
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-muted-foreground/40",
+                    )}
+                  >
                     {isMulti ? (sel ? "✓" : "") : opt.value.toUpperCase()[0]}
                   </span>
                   {opt.label}
@@ -327,7 +343,7 @@ export default function ExamPage() {
             {q?.type === "FILL_BLANK" && (
               <input
                 type="text"
-                className="w-full px-4 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full rounded-lg border border-border bg-background px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Your answer…"
                 value={(answered as string) ?? ""}
                 onChange={(e) => setAnswers((p) => ({ ...p, [q.id]: e.target.value }))}
@@ -337,30 +353,29 @@ export default function ExamPage() {
         </CardContent>
       </Card>
 
-      {/* Navigation */}
-      <div className="flex items-center justify-between">
+      {/* Desktop navigation */}
+      <div className="hidden items-center justify-between md:flex">
         <Button
           variant="outline"
           onClick={() => setCurrent((c) => c - 1)}
           disabled={current === 0}
           className="gap-1.5"
         >
-          <ChevronLeft className="w-4 h-4" /> Previous
+          <ChevronLeft className="h-4 w-4" /> Previous
         </Button>
 
-        {/* Jump dots */}
-        <div className="hidden md:flex gap-1.5 flex-wrap justify-center max-w-sm">
+        <div className="flex max-w-sm flex-wrap justify-center gap-1.5">
           {questions.map((qq, i) => (
             <button
               key={qq.id}
               onClick={() => setCurrent(i)}
               className={cn(
-                "w-7 h-7 rounded text-xs font-medium transition-colors",
+                "h-7 w-7 rounded text-xs font-medium transition-colors",
                 i === current
                   ? "bg-primary text-primary-foreground"
                   : answers[qq.id]
-                  ? "bg-emerald-500/20 text-emerald-400"
-                  : "bg-muted text-muted-foreground hover:bg-accent"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "bg-muted text-muted-foreground hover:bg-accent",
               )}
             >
               {i + 1}
@@ -374,7 +389,7 @@ export default function ExamPage() {
             onClick={() => setCurrent((c) => c + 1)}
             className="gap-1.5"
           >
-            Next <ChevronRight className="w-4 h-4" />
+            Next <ChevronRight className="h-4 w-4" />
           </Button>
         ) : (
           <Button
@@ -383,21 +398,76 @@ export default function ExamPage() {
             disabled={submitting}
             className="gap-1.5"
           >
-            {submitting
-              ? <Loader2 className="w-4 h-4 animate-spin" />
-              : <CheckCircle2 className="w-4 h-4" />}
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
             Submit Exam
           </Button>
-        )} 
+        )}
       </div>
 
-      {/* Warning indicator */}
-      {warnings > 0 && (
-        <div className="flex items-center gap-2 text-sm text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          {warnings}/3 tab-switch warnings recorded
+      {/* Mobile question strip + bottom bar */}
+      <div className="md:hidden">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2">
+          {questions.map((qq, i) => (
+            <button
+              key={qq.id}
+              onClick={() => setCurrent(i)}
+              className={cn(
+                "h-9 w-9 shrink-0 rounded-lg text-xs font-medium",
+                i === current
+                  ? "bg-primary text-primary-foreground"
+                  : answers[qq.id]
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "bg-muted text-muted-foreground",
+              )}
+            >
+              {i + 1}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-3xl items-center gap-2">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => setCurrent((c) => c - 1)}
+            disabled={current === 0}
+            className="flex-1 gap-1"
+          >
+            <ChevronLeft className="h-4 w-4" /> Prev
+          </Button>
+          {current < questions.length - 1 ? (
+            <Button
+              variant="gradient"
+              size="lg"
+              onClick={() => setCurrent((c) => c + 1)}
+              className="flex-[1.4] gap-1"
+            >
+              Next <ChevronRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="gradient"
+              size="lg"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="flex-[1.4] gap-1.5"
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              Submit
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

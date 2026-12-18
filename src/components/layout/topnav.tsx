@@ -6,7 +6,8 @@
 
 import { useSession, signOut } from "next-auth/react";
 import Link from "next/link";
-import { Bell, Search, Moon, Sun, Zap, LogOut, User, Settings, Menu } from "lucide-react";
+import { Search, Moon, Sun, Zap, LogOut, User, Settings, Menu, Trophy, CreditCard } from "lucide-react";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -95,10 +96,7 @@ export function TopNav({ onMenuClick }: TopNavProps) {
           {themeReady && resolvedTheme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </Button>
 
-        {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="w-4 h-4" />
-        </Button>
+        <NotificationBell />
 
         {/* User menu */}
         <DropdownMenu>
@@ -122,8 +120,18 @@ export function TopNav({ onMenuClick }: TopNavProps) {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
+              <Link href="/settings" className="flex items-center gap-2 cursor-pointer">
+                <Settings className="w-4 h-4" /> Settings
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/billing" className="flex items-center gap-2 cursor-pointer">
+                <CreditCard className="w-4 h-4" /> Billing
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
               <Link href="/achievements" className="flex items-center gap-2 cursor-pointer">
-                <Settings className="w-4 h-4" /> Achievements
+                <Trophy className="w-4 h-4" /> Achievements
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />

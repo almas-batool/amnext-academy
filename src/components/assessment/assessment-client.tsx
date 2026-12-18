@@ -377,34 +377,41 @@ export function AssessmentClient({
   const answer = answers[q.id];
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 py-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {title} · Q {current + 1}/{questions.length}
-        </p>
-        {timeLimit && (
-          <div
-            className={`flex items-center gap-1.5 font-mono font-bold px-3 py-1.5 rounded-lg border text-sm ${timeLeft < 120 ? "border-red-500/50 bg-red-500/10 text-red-400 animate-pulse" : "border-border"}`}
-          >
-            <Clock className="w-3.5 h-3.5" /> {mm}:{ss}
-          </div>
-        )}
+    <div className="mx-auto max-w-2xl space-y-4 pb-28 py-2 md:space-y-6 md:pb-6 md:py-6">
+      {/* Mobile sticky chrome */}
+      <div className="sticky top-0 z-20 -mx-3 border-b border-border bg-background/95 px-3 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{title}</span>
+            {" · "}Q {current + 1}/{questions.length}
+          </p>
+          {timeLimit && (
+            <div
+              className={cn(
+                "flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-bold",
+                timeLeft < 120
+                  ? "animate-pulse border-red-500/50 bg-red-500/10 text-red-400"
+                  : "border-border bg-card",
+              )}
+            >
+              <Clock className="h-3.5 w-3.5" /> {mm}:{ss}
+            </div>
+          )}
+        </div>
+        <Progress value={pct} className="mt-3 h-1" />
       </div>
-
-      <Progress value={pct} className="h-1" />
 
       {/* Question */}
       <Card>
-        <CardContent className="pt-6 space-y-5">
+        <CardContent className="space-y-5 pt-6">
           <div className="flex items-start gap-2">
-            <Badge variant="outline" className="shrink-0 mt-0.5 text-xs">
+            <Badge variant="outline" className="mt-0.5 shrink-0 text-xs">
               Q{current + 1}
             </Badge>
             <div>
               <p className="font-medium leading-relaxed">{q.body}</p>
               {isMulti && (
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="mt-1 text-xs text-muted-foreground">
                   Select all that apply
                 </p>
               )}
@@ -414,7 +421,7 @@ export function AssessmentClient({
           <div className="space-y-2.5">
             {q.type === "FILL_BLANK" ? (
               <input
-                className="w-full px-3 py-2.5 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Your answer…"
                 value={(answer as string) ?? ""}
                 onChange={(e) =>
@@ -431,7 +438,7 @@ export function AssessmentClient({
                     key={opt.value}
                     onClick={() => select(q.id, opt.value, isMulti)}
                     className={cn(
-                      "w-full text-left px-4 py-3 rounded-lg border text-sm transition-all",
+                      "w-full rounded-lg border px-4 py-3.5 text-left text-sm transition-all active:scale-[0.99] md:py-3",
                       sel
                         ? "border-primary bg-primary/10"
                         : "border-border hover:border-primary/40 hover:bg-muted/40",
@@ -439,7 +446,7 @@ export function AssessmentClient({
                   >
                     <span
                       className={cn(
-                        "inline-flex items-center justify-center w-5 h-5 rounded mr-3 border text-[10px] font-medium",
+                        "mr-3 inline-flex h-5 w-5 items-center justify-center rounded border text-[10px] font-medium",
                         sel
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-muted-foreground/40",
@@ -456,24 +463,24 @@ export function AssessmentClient({
         </CardContent>
       </Card>
 
-      {/* Navigation */}
-      <div className="flex items-center justify-between">
+      {/* Desktop navigation */}
+      <div className="hidden items-center justify-between md:flex">
         <Button
           variant="outline"
           onClick={() => setCurrent((c) => c - 1)}
           disabled={current === 0}
           className="gap-1"
         >
-          <ChevronLeft className="w-4 h-4" /> Prev
+          <ChevronLeft className="h-4 w-4" /> Prev
         </Button>
 
-        <div className="flex gap-1 flex-wrap justify-center">
+        <div className="flex flex-wrap justify-center gap-1">
           {questions.map((_, i) => (
             <button
               key={i}
               onClick={() => setCurrent(i)}
               className={cn(
-                "w-7 h-7 rounded text-xs font-medium",
+                "h-7 w-7 rounded text-xs font-medium",
                 i === current
                   ? "bg-primary text-primary-foreground"
                   : answers[questions[i].id]
@@ -492,7 +499,7 @@ export function AssessmentClient({
             onClick={() => setCurrent((c) => c + 1)}
             className="gap-1"
           >
-            Next <ChevronRight className="w-4 h-4" />
+            Next <ChevronRight className="h-4 w-4" />
           </Button>
         ) : (
           <Button
@@ -502,13 +509,73 @@ export function AssessmentClient({
             className="gap-1.5"
           >
             {submitting ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <CheckCircle2 className="w-4 h-4" />
+              <CheckCircle2 className="h-4 w-4" />
             )}
             Submit
           </Button>
         )}
+      </div>
+
+      {/* Mobile question strip */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 md:hidden">
+        {questions.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrent(i)}
+            className={cn(
+              "h-9 w-9 shrink-0 rounded-lg text-xs font-medium",
+              i === current
+                ? "bg-primary text-primary-foreground"
+                : answers[questions[i].id]
+                  ? "bg-emerald-500/20 text-emerald-400"
+                  : "bg-muted text-muted-foreground",
+            )}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </div>
+
+      {/* Mobile bottom bar */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 p-3 backdrop-blur md:hidden">
+        <div className="mx-auto flex max-w-2xl items-center gap-2">
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => setCurrent((c) => c - 1)}
+            disabled={current === 0}
+            className="flex-1 gap-1"
+          >
+            <ChevronLeft className="h-4 w-4" /> Prev
+          </Button>
+          {current < questions.length - 1 ? (
+            <Button
+              variant="gradient"
+              size="lg"
+              onClick={() => setCurrent((c) => c + 1)}
+              className="flex-[1.4] gap-1"
+            >
+              Next <ChevronRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <Button
+              variant="gradient"
+              size="lg"
+              onClick={submitAnswers}
+              disabled={submitting}
+              className="flex-[1.4] gap-1.5"
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              Submit
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

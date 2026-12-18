@@ -1,8 +1,10 @@
-export default function AnalyticsPage() {
-  return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">Certification Analytics</h1>
-      <p className="text-muted-foreground">Analytics page coming soon...</p>
-    </div>
-  );
+import { redirect } from "next/navigation";
+
+interface Props {
+  params: { certId: string };
+}
+
+/** Enrollment analytics live on the certificate enrollments admin view. */
+export default function AnalyticsPage({ params }: Props) {
+  redirect(`/admin/cert-enrollments?certId=${encodeURIComponent(params.certId)}`);
 }

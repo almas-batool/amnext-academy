@@ -87,30 +87,30 @@ export default async function CertificationDetailsPage({ params }: Props) {
 
       <div className="flex flex-wrap gap-3">
         <Button asChild>
-          <Link href={`/admin/certifications/${cert.id}/edit`}>
+          <Link href={`/instructor/${cert.id}/edit`}>
             <Pencil className="w-4 h-4 mr-2" />
-            Edit
+            Edit course
           </Link>
         </Button>
 
         <Button variant="secondary" asChild>
-          <Link href={`/admin/certifications/${cert.id}/chapters`}>
+          <Link href={`/instructor/${cert.id}/edit`}>
             <BookOpen className="w-4 h-4 mr-2" />
             Chapters
           </Link>
         </Button>
 
         <Button variant="secondary" asChild>
-          <Link href={`/admin/certifications/${cert.id}/assessments`}>
+          <Link href={`/instructor/${cert.id}/edit`}>
             <ClipboardCheck className="w-4 h-4 mr-2" />
             Assessments
           </Link>
         </Button>
 
         <Button variant="secondary" asChild>
-          <Link href={`/admin/certifications/${cert.id}/analytics`}>
+          <Link href={`/admin/cert-enrollments?certId=${encodeURIComponent(cert.id)}`}>
             <BarChart3 className="w-4 h-4 mr-2" />
-            Analytics
+            Enrollments
           </Link>
         </Button>
       </div>

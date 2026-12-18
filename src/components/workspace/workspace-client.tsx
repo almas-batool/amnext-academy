@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────
 //  src/components/workspace/workspace-client.tsx
-//  Client-side three-panel workspace orchestrator.
+//  Desktop: three-panel workspace. Mobile: single-panel tabs.
 // ─────────────────────────────────────────────────────────────
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import {
   ChevronRight,
   FileText,
   ClipboardList,
+  List,
+  CheckCircle2,
 } from "lucide-react";
 import { PDFPanel } from "./pdf-panel";
 import { CodePanel } from "./code-panel-old";
@@ -29,6 +31,8 @@ import {
   type WorkspaceAssessment,
 } from "./assessments-panel";
 import type { Chapter, Certification, CodingProblem } from "@prisma/client";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
 
 interface Props {
   cert: Certification & { chapters: Chapter[] };
@@ -39,205 +43,321 @@ interface Props {
   userId: string;
 }
 
+type MobileTab = "notes" | "pdf" | "assess" | "code" | "ai";
+
 export function WorkspaceClient({
   cert,
   chapters,
   activeChapter,
   firstProblem,
   assessments,
-  userId,
 }: Props) {
   const router = useRouter();
   const [chapter, setChapter] = useState<Chapter | null>(activeChapter);
   const [rightTab, setRightTab] = useState<"code" | "ai">("code");
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("notes");
+  const [readChapterIds, setReadChapterIds] = useState<Set<string>>(new Set());
 
   const chapterIndex = chapter
     ? chapters.findIndex((c) => c.id === chapter.id)
     : 0;
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/certifications/${cert.id}/progress`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelled) return;
+        const ids = Array.isArray(json.data?.chapterIds)
+          ? (json.data.chapterIds as string[])
+          : [];
+        setReadChapterIds(new Set(ids));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [cert.id]);
+
   const navigate = useCallback(
     (ch: Chapter) => {
       setChapter(ch);
+      setMobileChaptersOpen(false);
       router.push(`/certifications/${cert.id}/learn?chapter=${ch.id}`, {
         scroll: false,
       });
-      // Award XP for reading a chapter (debounced server-side)
+      setReadChapterIds((prev) => new Set(prev).add(ch.id));
       fetch("/api/gamification/xp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           reason: "chapter_read",
-          meta: { chapterId: ch.id },
+          meta: { chapterId: ch.id, certId: cert.id },
         }),
-      }).catch(() => {});
+      }).catch(() => undefined);
     },
     [cert.id, router],
   );
 
-  return (
-    <div className="-m-6 h-[calc(100vh-4rem)] flex overflow-hidden">
-      {/* Chapter sidebar */}
-      <div
-        className={`border-r border-border bg-card flex flex-col transition-all duration-200 ${sidebarOpen ? "w-60 shrink-0" : "w-0 overflow-hidden"}`}
-      >
-        <div className="p-3 border-b border-border">
-          <p className="font-semibold text-sm truncate">{cert.title}</p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {chapters.length} chapters
-          </p>
-        </div>
-        <ScrollArea className="flex-1">
-          <div className="p-2 space-y-1">
-            {chapters.map((ch, i) => (
+  const chapterList = (
+    <div className="flex h-full flex-col">
+      <div className="border-b border-border p-3">
+        <p className="truncate text-sm font-semibold">{cert.title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {chapters.length} chapters
+          {readChapterIds.size > 0
+            ? ` · ${readChapterIds.size} read`
+            : ""}
+        </p>
+      </div>
+      <ScrollArea className="flex-1">
+        <div className="space-y-1 p-2">
+          {chapters.map((ch, i) => {
+            const read = readChapterIds.has(ch.id);
+            const active = chapter?.id === ch.id;
+            return (
               <button
                 key={ch.id}
+                type="button"
                 onClick={() => navigate(ch)}
-                className={`w-full text-left px-3 py-2 rounded-md text-sm flex items-start gap-2 transition-colors ${
-                  chapter?.id === ch.id
+                className={cn(
+                  "flex w-full items-start gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                  active
                     ? "bg-primary/10 text-primary"
-                    : "hover:bg-accent text-muted-foreground hover:text-foreground"
-                }`}
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
               >
-                <span className="shrink-0 w-5 h-5 rounded-full bg-muted text-muted-foreground text-xs flex items-center justify-center mt-0.5">
-                  {i + 1}
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground">
+                  {read ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    i + 1
+                  )}
                 </span>
                 <span className="leading-tight">{ch.title}</span>
               </button>
-            ))}
-          </div>
-        </ScrollArea>
+            );
+          })}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+
+  const chapterHeader = (
+    <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 shrink-0 md:hidden"
+          aria-label="Open chapters"
+          onClick={() => setMobileChaptersOpen(true)}
+        >
+          <List className="h-4 w-4" />
+        </Button>
+        <FileText className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
+        <span className="truncate text-sm font-medium">
+          {chapter?.title ?? "Select a chapter"}
+        </span>
+      </div>
+      <div className="flex items-center gap-1 sm:gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => chapterIndex > 0 && navigate(chapters[chapterIndex - 1])}
+          disabled={chapterIndex <= 0}
+          className="h-7 w-7"
+          aria-label="Previous chapter"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </Button>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {chapters.length ? chapterIndex + 1 : 0}/{chapters.length}
+        </span>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() =>
+            chapterIndex < chapters.length - 1 &&
+            navigate(chapters[chapterIndex + 1])
+          }
+          disabled={chapterIndex >= chapters.length - 1}
+          className="h-7 w-7"
+          aria-label="Next chapter"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+
+  const notesPane = (
+    <div className="flex h-full min-h-0 flex-col">
+      <ListenToNotes content={chapter?.content ?? null} />
+      <div className="min-h-0 flex-1">
+        <NotesPanel chapter={chapter} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="-m-4 flex h-[calc(100vh-4rem)] overflow-hidden sm:-m-6">
+      {/* Desktop chapter sidebar */}
+      <div
+        className={cn(
+          "hidden shrink-0 flex-col border-r border-border bg-card transition-all duration-200 md:flex",
+          sidebarOpen ? "w-60" : "w-0 overflow-hidden",
+        )}
+      >
+        {chapterList}
       </div>
 
-      {/* Main panels */}
-      <div className="flex-1 flex overflow-hidden min-w-0">
-        {/* Toggle sidebar */}
+      {/* Mobile chapters drawer */}
+      <Sheet open={mobileChaptersOpen} onOpenChange={setMobileChaptersOpen}>
+        <SheetContent side="left" className="flex w-[min(100vw,18rem)] flex-col p-0 md:hidden">
+          <SheetHeader className="sr-only">
+            <SheetTitle>Chapters</SheetTitle>
+          </SheetHeader>
+          {chapterList}
+        </SheetContent>
+      </Sheet>
+
+      <div className="relative flex min-w-0 flex-1 overflow-hidden">
         <button
+          type="button"
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="absolute left-0 top-1/2 z-10 w-5 h-10 bg-border rounded-r flex items-center justify-center hover:bg-accent"
+          className="absolute top-1/2 z-10 hidden h-10 w-5 -translate-y-1/2 items-center justify-center rounded-r bg-border hover:bg-accent md:flex"
           style={{ left: sidebarOpen ? 240 : 0 }}
+          aria-label={sidebarOpen ? "Collapse chapters" : "Expand chapters"}
         >
           {sidebarOpen ? (
-            <ChevronLeft className="w-3 h-3" />
+            <ChevronLeft className="h-3 w-3" />
           ) : (
-            <ChevronRight className="w-3 h-3" />
+            <ChevronRight className="h-3 w-3" />
           )}
         </button>
 
-        {/* LEFT: PDF + Notes */}
-        <div className="flex-1 min-w-0 border-r border-border flex flex-col">
-          <div className="border-b border-border px-4 py-2 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium truncate">
-                {chapter?.title ?? "Select a chapter"}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() =>
-                  chapterIndex > 0 && navigate(chapters[chapterIndex - 1])
-                }
-                disabled={chapterIndex === 0}
-                className="h-7 w-7"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </Button>
-              <span className="text-xs text-muted-foreground">
-                {chapterIndex + 1}/{chapters.length}
-              </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() =>
-                  chapterIndex < chapters.length - 1 &&
-                  navigate(chapters[chapterIndex + 1])
-                }
-                disabled={chapterIndex === chapters.length - 1}
-                className="h-7 w-7"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          </div>
-
+        {/* ── Mobile: single panel tabs ─────────────────────── */}
+        <div className="flex min-w-0 flex-1 flex-col md:hidden">
+          {chapterHeader}
           <Tabs
-            defaultValue="notes"
-            className="flex-1 flex flex-col overflow-hidden"
+            value={mobileTab}
+            onValueChange={(v) => setMobileTab(v as MobileTab)}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <TabsList className="shrink-0 w-full rounded-none border-b border-border bg-transparent justify-start px-4 h-10">
-              <TabsTrigger value="notes" className="gap-1.5 text-xs">
-                <BookOpen className="w-3.5 h-3.5" />
-                Notes
+            <TabsList className="h-auto w-full shrink-0 justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent px-1">
+              <TabsTrigger value="notes" className="gap-1 px-2.5 text-xs">
+                <BookOpen className="h-3.5 w-3.5" /> Notes
               </TabsTrigger>
-              <TabsTrigger value="pdf" className="gap-1.5 text-xs">
-                <FileText className="w-3.5 h-3.5" />
-                PDF
+              <TabsTrigger value="pdf" className="gap-1 px-2.5 text-xs">
+                <FileText className="h-3.5 w-3.5" /> PDF
               </TabsTrigger>
-              <TabsTrigger value="assess" className="gap-1.5 text-xs">
-                <ClipboardList className="w-3.5 h-3.5" />
-                Assessments
-                {assessments.length > 0 && (
-                  <Badge
-                    variant="secondary"
-                    className="text-[9px] h-4 px-1 ml-0.5"
-                  >
+              <TabsTrigger value="assess" className="gap-1 px-2.5 text-xs">
+                <ClipboardList className="h-3.5 w-3.5" /> Quiz
+                {assessments.length > 0 ? (
+                  <Badge variant="secondary" className="ml-0.5 h-4 px-1 text-[9px]">
                     {assessments.length}
                   </Badge>
-                )}
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger value="code" className="gap-1 px-2.5 text-xs">
+                <Code2 className="h-3.5 w-3.5" /> Code
+              </TabsTrigger>
+              <TabsTrigger value="ai" className="gap-1 px-2.5 text-xs">
+                <Bot className="h-3.5 w-3.5" /> AI
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="notes" className="flex-1 overflow-hidden m-0 flex flex-col">
-              <ListenToNotes content={chapter?.content ?? null} />
-              <div className="min-h-0 flex-1">
-                <NotesPanel chapter={chapter} />
-              </div>
+            <TabsContent value="notes" className="m-0 min-h-0 flex-1 overflow-hidden">
+              {notesPane}
             </TabsContent>
-            <TabsContent value="pdf" className="flex-1 overflow-hidden m-0">
+            <TabsContent value="pdf" className="m-0 min-h-0 flex-1 overflow-hidden">
               <PDFPanel pdfUrl={chapter?.pdfUrl ?? null} />
             </TabsContent>
-            <TabsContent value="assess" className="flex-1 overflow-hidden m-0">
+            <TabsContent value="assess" className="m-0 min-h-0 flex-1 overflow-hidden">
               <AssessmentsPanel certId={cert.id} assessments={assessments} />
             </TabsContent>
-          </Tabs>
-        </div>
-
-        {/* RIGHT: Code + AI */}
-        <div className="w-[45%] min-w-0 flex flex-col shrink-0">
-          <div className="border-b border-border px-4 py-2 flex gap-2 shrink-0">
-            <Button
-              size="sm"
-              variant={rightTab === "code" ? "secondary" : "ghost"}
-              className="gap-1.5 h-7 text-xs"
-              onClick={() => setRightTab("code")}
-            >
-              <Code2 className="w-3.5 h-3.5" /> Code Editor
-            </Button>
-            <Button
-              size="sm"
-              variant={rightTab === "ai" ? "secondary" : "ghost"}
-              className="gap-1.5 h-7 text-xs"
-              onClick={() => setRightTab("ai")}
-            >
-              <Bot className="w-3.5 h-3.5" /> AI Tutor
-            </Button>
-          </div>
-          <div className="flex-1 overflow-hidden">
-            {rightTab === "code" ? (
+            <TabsContent value="code" className="m-0 min-h-0 flex-1 overflow-hidden">
               <CodePanel problem={firstProblem} certId={cert.id} />
-            ) : (
+            </TabsContent>
+            <TabsContent value="ai" className="m-0 min-h-0 flex-1 overflow-hidden">
               <AIChatPanel
                 certId={cert.id}
                 chapterId={chapter?.id}
                 chapterTitle={chapter?.title}
               />
-            )}
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* ── Desktop: two columns ──────────────────────────── */}
+        <div className="hidden min-w-0 flex-1 overflow-hidden md:flex">
+          <div className="flex min-w-0 flex-1 flex-col border-r border-border">
+            {chapterHeader}
+            <Tabs defaultValue="notes" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <TabsList className="h-10 w-full shrink-0 justify-start rounded-none border-b border-border bg-transparent px-4">
+                <TabsTrigger value="notes" className="gap-1.5 text-xs">
+                  <BookOpen className="h-3.5 w-3.5" /> Notes
+                </TabsTrigger>
+                <TabsTrigger value="pdf" className="gap-1.5 text-xs">
+                  <FileText className="h-3.5 w-3.5" /> PDF
+                </TabsTrigger>
+                <TabsTrigger value="assess" className="gap-1.5 text-xs">
+                  <ClipboardList className="h-3.5 w-3.5" /> Assessments
+                  {assessments.length > 0 ? (
+                    <Badge variant="secondary" className="ml-0.5 h-4 px-1 text-[9px]">
+                      {assessments.length}
+                    </Badge>
+                  ) : null}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="notes" className="m-0 min-h-0 flex-1 overflow-hidden">
+                {notesPane}
+              </TabsContent>
+              <TabsContent value="pdf" className="m-0 min-h-0 flex-1 overflow-hidden">
+                <PDFPanel pdfUrl={chapter?.pdfUrl ?? null} />
+              </TabsContent>
+              <TabsContent value="assess" className="m-0 min-h-0 flex-1 overflow-hidden">
+                <AssessmentsPanel certId={cert.id} assessments={assessments} />
+              </TabsContent>
+            </Tabs>
+          </div>
+
+          <div className="flex w-[45%] min-w-0 shrink-0 flex-col">
+            <div className="flex shrink-0 gap-2 border-b border-border px-4 py-2">
+              <Button
+                size="sm"
+                variant={rightTab === "code" ? "secondary" : "ghost"}
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => setRightTab("code")}
+              >
+                <Code2 className="h-3.5 w-3.5" /> Code Editor
+              </Button>
+              <Button
+                size="sm"
+                variant={rightTab === "ai" ? "secondary" : "ghost"}
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => setRightTab("ai")}
+              >
+                <Bot className="h-3.5 w-3.5" /> AI Tutor
+              </Button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              {rightTab === "code" ? (
+                <CodePanel problem={firstProblem} certId={cert.id} />
+              ) : (
+                <AIChatPanel
+                  certId={cert.id}
+                  chapterId={chapter?.id}
+                  chapterTitle={chapter?.title}
+                />
+              )}
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
-
